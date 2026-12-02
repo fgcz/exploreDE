@@ -40,6 +40,22 @@
 <h2 class="pkg-version" data-toc-text="0.99.0" id="explorede-0990">exploreDE 0.99.0<a class="anchor" aria-label="anchor" href="#explorede-0990"></a></h2>
 <ul><li>Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.</li>
 <li>The vignette installs exploreDE from Bioconductor (<code>BiocManager::install("exploreDE")</code>).</li>
+<li>Multi DE takes several <code>.h5ad</code> files on gStore, as it takes SUSHI result directories:
+<ul><li>
+<code>?data=</code> can name several datasets, as repeated parameters (<code>?data=a&amp;data=b</code>) or separated by commas (<code>?data=a,b</code>). The first opens in the tabs, the contrasts of the others join Multi DE. A single <code>data=</code> works as before.</li>
+<li>For proteomics and <code>.h5ad</code> datasets, Multi DE’s Data Selection adds <code>.h5ad</code> files on gStore by path (<code>p12345/.../file.h5ad</code>) or by their fgcz-sushi or fgcz-gstore link, next to the upload. Manual Import takes such links too.</li>
+<li>Every path or link passes the same checks as other Multi DE links (no <code>..</code>, under the gStore roots, the user’s project access), and the file is then loaded as an upload is.</li>
+<li>A saved session records these files by their gStore path and contrast (<code>source: link</code> with <code>contrast</code>), and opens them again.</li>
+<li>The Selected Datasets table lists every dataset; it showed only the first 10.</li>
+</ul></li>
+<li>One <code>.h5ad</code> can hold several methods for the same two groups, e.g. prolfqua’s lm, limma (unpaired and paired), and SAINTexpress on one AP-MS experiment:
+<ul><li>New <code>build_explore_h5ad(contrasts = )</code>: For each contrast, its <code>factor</code>, <code>test</code> and <code>reference</code> groups (checked to be levels of the factor), <code>model</code>, and optional <code>thresholds = list(fdr = , log2fc = )</code>. Its name is then free text. <code>reference</code> may list several groups, SAINTexpress’s pooled controls (stored as <code>reference_groups</code>). Without <code>contrasts</code>, contrasts are named <code>&lt;test&gt;_vs_&lt;reference&gt;</code> as before, with the same error otherwise.</li>
+<li>The app reads a contrast’s groups from the file, never from its name: The Multi DE boxplot brackets use the stored groups; the proteomics DE table no longer splits the name.</li>
+<li>Wherever a contrast is chosen, it reads “WT_tuft vs cKO_tuft (SAINTexpress)” when its name doesn’t already say what it compares. Values, titles, and file names keep the contrast name. Multi DE’s Selected Datasets table adds a Contrast column for such contrasts, and each Multi DE record carries its method.</li>
+<li>Each contrast’s thresholds select its up and down features for pathway analysis; a contrast without them uses FDR 0.05 and |log2FC| 0, as before.</li>
+<li>A proteomics or metabolomics file that recorded “DESeq2” as the method (earlier writers did so for every table, e.g. the o43844 files) reads as method unknown, so the app never calls a proteomics table DESeq2.</li>
+<li>SAINTexpress tables need no <code>de_columns</code>: The dictionary maps <code>log2_EFCs</code>, <code>BFDR</code>, and <code>SaintScore</code> (tested with SAINT’s own column names).</li>
+</ul></li>
 <li>Proteomics: The Summary tab’s contrast table lists the contrasts the dataset has results for. It printed <code>metadata(se)$contrasts</code> as stored, and a SAINTexpress result stores prolfquapp’s linear-model contrasts there, not the ones SAINT scored: A run with five baits and five control groups (workunit 355373) listed 45 contrasts for 5 results. A SAINT contrast now reads “<bait> vs pooled controls (<control groups>)”, or “<bait> vs <control>” with one control group.</control></bait></control></bait></li>
 <li>SAINTexpress with several control groups: The DE QC tab offers the bait and each control group to compare. It offered the bait and a missing (NA) reference group.</li>
 <li>A SUSHI twoGroups result written as an <code>.h5ad</code> (ezRun’s <code>writeAnnData</code>) opens as the SUSHI result itself does. Checked on two real SUSHI DESeq2 results and in a new test on the demo:

@@ -148,8 +148,6 @@ as <code>organism</code>, <code>ref_build</code>, and
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fgcz.github.io/exploreDE/">exploreDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bioconductor.org/packages/SummarizedExperiment" class="external-link">SummarizedExperiment</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by</span></span>
-<span><span class="co">#&gt; 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'</span></span>
 <span><span class="va">out_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="counts-only">Counts only<a class="anchor" aria-label="anchor" href="#counts-only"></a>
@@ -191,13 +189,55 @@ recognises those names.</p>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
+<h3 id="several-methods-for-the-same-groups">Several methods for the same groups<a class="anchor" aria-label="anchor" href="#several-methods-for-the-same-groups"></a>
+</h3>
+<p>A contrast’s name normally says what it compares,
+<code>&lt;test&gt;_vs_&lt;reference&gt;</code>. To keep several analyses
+of the same two groups in one file, such as prolfqua’s linear model,
+limma, and SAINTexpress on an AP-MS experiment, name them as you like
+and say in <code>contrasts</code> what each compares and how.
+<code>model</code> is shown with the contrast wherever one is chosen
+(“WT vs KO (limma)”), and <code>thresholds</code> sets the FDR and log2
+fold change at which that contrast’s features count as up or down.
+SAINTexpress scores a bait against pooled controls, so its
+<code>reference</code> may name several groups.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/build_explore_h5ad.html">build_explore_h5ad</a></span><span class="op">(</span></span>
+<span>  x       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>intensities <span class="op">=</span> <span class="va">intensities</span><span class="op">)</span>,</span>
+<span>  out     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">out_dir</span>, <span class="st">"apms.h5ad"</span><span class="op">)</span>,</span>
+<span>  omics   <span class="op">=</span> <span class="st">"proteomics"</span>,</span>
+<span>  coldata <span class="op">=</span> <span class="va">coldata</span>,                        <span class="co"># column G_ with levels WT, KO, Ctrl</span></span>
+<span>  de      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>WT_vs_KO_lm    <span class="op">=</span> <span class="va">lm_table</span>, <span class="co"># prolfqua: diff, p.value, FDR</span></span>
+<span>                 WT_vs_KO_limma <span class="op">=</span> <span class="va">limma_table</span>,</span>
+<span>                 WT_SAINT       <span class="op">=</span> <span class="va">saint_table</span><span class="op">)</span>, <span class="co"># log2_EFCs, BFDR, SaintScore</span></span>
+<span>  contrasts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    WT_vs_KO_lm    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>factor <span class="op">=</span> <span class="st">"G_"</span>, test <span class="op">=</span> <span class="st">"WT"</span>, reference <span class="op">=</span> <span class="st">"KO"</span>,</span>
+<span>                          model <span class="op">=</span> <span class="st">"lm"</span>,</span>
+<span>                          thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fdr <span class="op">=</span> <span class="fl">0.05</span>, log2fc <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    WT_vs_KO_limma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>factor <span class="op">=</span> <span class="st">"G_"</span>, test <span class="op">=</span> <span class="st">"WT"</span>, reference <span class="op">=</span> <span class="st">"KO"</span>,</span>
+<span>                          model <span class="op">=</span> <span class="st">"limma"</span>,</span>
+<span>                          thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fdr <span class="op">=</span> <span class="fl">0.05</span>, log2fc <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    WT_SAINT       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>factor <span class="op">=</span> <span class="st">"G_"</span>, test <span class="op">=</span> <span class="st">"WT"</span>,</span>
+<span>                          reference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"KO"</span>, <span class="st">"Ctrl"</span><span class="op">)</span>,   <span class="co"># pooled controls</span></span>
+<span>                          model <span class="op">=</span> <span class="st">"SAINTexpress"</span>,</span>
+<span>                          thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fdr <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span> <span class="co"># BFDR</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The SAINTexpress table needs no <code>de_columns</code>: The
+dictionary maps <code>log2_EFCs</code> to the log2 fold change,
+<code>BFDR</code> to the FDR, and keeps <code>SaintScore</code> as an
+extra score; there is no p-value. Contrasts left out of
+<code>contrasts</code> must still be named
+<code>&lt;test&gt;_vs_&lt;reference&gt;</code>.</p>
+</div>
+<div class="section level3">
 <h3 id="rna-seq-with-de-and-pathways">RNA-seq with DE and pathways<a class="anchor" aria-label="anchor" href="#rna-seq-with-de-and-pathways"></a>
 </h3>
 <p>The same SUSHI result, this time with everything: two count layers,
 feature annotation, the DE statistics (SUSHI keeps them in
 <code>rowData</code>) and the clusterProfiler ORA and GSEA results from
 its metadata.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/build_explore_h5ad.html">build_explore_h5ad</a></span><span class="op">(</span></span>
 <span>  x         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>counts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assay</a></span><span class="op">(</span><span class="va">se</span>, <span class="st">"counts"</span><span class="op">)</span>, normalised <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">assay</a></span><span class="op">(</span><span class="va">se</span>, <span class="st">"xNorm"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  out       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">out_dir</span>, <span class="st">"rnaseq_full.h5ad"</span><span class="op">)</span>,</span>
@@ -233,7 +273,7 @@ data.frames, the table-based pathway plots are.</p>
 <div class="section level2">
 <h2 id="check-the-file-before-you-open-it">Check the file before you open it<a class="anchor" aria-label="anchor" href="#check-the-file-before-you-open-it"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_explore_dataset.html">new_explore_dataset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">out_dir</span>, <span class="st">"rnaseq_full.h5ad"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">eds</span></span>
 <span><span class="co">#&gt; &lt;ExploreDatasetH5AD  (h5ad)&gt;</span></span>
@@ -269,13 +309,13 @@ log2 fold change, the p-value or the FDR. A dictionary shipped with the
 package (<code>inst/dictionaries/column_patterns.json</code>) holds an
 ordered list of case-insensitive patterns per concept. The first pattern
 that matches any column wins, so exact names beat loose substrings:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="st">"effect_log2fc"</span><span class="er">:</span> <span class="ot">[</span><span class="st">"^diff$"</span><span class="ot">,</span> <span class="st">"^log2[._ ]?(fold)?[._ ]?(change|ratio|fc)?$"</span><span class="ot">,</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                  <span class="st">"^logfc$"</span><span class="ot">,</span> <span class="st">"^estimate$"</span><span class="ot">,</span> <span class="st">"log2"</span><span class="ot">]</span><span class="er">,</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="st">"score_pvalue"</span><span class="er">:</span>  <span class="ot">[</span><span class="st">"^p[._ ]?value$"</span><span class="ot">]</span><span class="er">,</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="st">"score_fdr"</span><span class="er">:</span>     <span class="ot">[</span><span class="st">"^fdr$"</span><span class="ot">,</span> <span class="st">"^adj[._ ]?p[._ ]?val(ue)?$"</span><span class="ot">,</span> <span class="st">"^padj$"</span><span class="ot">,</span></span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>                  <span class="st">"^q[._ ]?val(ue)?$"</span><span class="ot">,</span> <span class="st">"^p[._ ]?adjusted$"</span><span class="ot">,</span> <span class="st">"fdr"</span><span class="ot">]</span><span class="er">,</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="st">"score"</span><span class="er">:</span>         <span class="ot">[</span><span class="st">"score"</span><span class="ot">]</span><span class="er">,</span></span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="st">"used_in_test"</span><span class="er">:</span>  <span class="ot">[</span><span class="st">"^used[._ ]?in[._ ]?test$"</span><span class="ot">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="st">"effect_log2fc"</span><span class="er">:</span> <span class="ot">[</span><span class="st">"^diff$"</span><span class="ot">,</span> <span class="st">"^log2[._ ]?(fold)?[._ ]?(change|ratio|fc)?$"</span><span class="ot">,</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>                  <span class="st">"^logfc$"</span><span class="ot">,</span> <span class="st">"^estimate$"</span><span class="ot">,</span> <span class="st">"log2"</span><span class="ot">]</span><span class="er">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="st">"score_pvalue"</span><span class="er">:</span>  <span class="ot">[</span><span class="st">"^p[._ ]?value$"</span><span class="ot">]</span><span class="er">,</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="st">"score_fdr"</span><span class="er">:</span>     <span class="ot">[</span><span class="st">"^fdr$"</span><span class="ot">,</span> <span class="st">"^adj[._ ]?p[._ ]?val(ue)?$"</span><span class="ot">,</span> <span class="st">"^padj$"</span><span class="ot">,</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>                  <span class="st">"^q[._ ]?val(ue)?$"</span><span class="ot">,</span> <span class="st">"^p[._ ]?adjusted$"</span><span class="ot">,</span> <span class="st">"fdr"</span><span class="ot">]</span><span class="er">,</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="st">"score"</span><span class="er">:</span>         <span class="ot">[</span><span class="st">"score"</span><span class="ot">]</span><span class="er">,</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="st">"used_in_test"</span><span class="er">:</span>  <span class="ot">[</span><span class="st">"^used[._ ]?in[._ ]?test$"</span><span class="ot">]</span></span></code></pre></div>
 <p>This covers DESeq2, edgeR, limma, and prolfqua out of the box. It
 also covers SAINTexpress, whose tables have <code>log2_EFCs</code>,
 <code>BFDR</code>, and <code>SaintScore</code> and no p-value at all:
@@ -304,7 +344,7 @@ field it couldn’t fill, and the columns it saw. Two fixes:</p>
 <p><strong>For one file:</strong> name the columns yourself. Five
 keys exist; anything you don’t name is still found by the
 dictionary.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/build_explore_h5ad.html">build_explore_h5ad</a></span><span class="op">(</span><span class="va">...</span>,</span>
 <span>  de_columns      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>effect_log2fc <span class="op">=</span> <span class="st">"&lt;your column&gt;"</span>,</span>
 <span>                         score_pvalue  <span class="op">=</span> <span class="st">"&lt;your column&gt;"</span>,</span>
@@ -358,7 +398,7 @@ One ontology is enough.</li>
 <p>If your annotation is one list of GO ids per gene
 (e.g. eggNOG-mapper’s comma-separated <code>GOs</code> column), split it
 by ontology with GO.db:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># annot: one row per gene, with gene_id and GOs ("GO:0008150,GO:0003674", or "-")</span></span>
 <span><span class="va">ids</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="va">annot</span><span class="op">$</span><span class="va">GOs</span>, <span class="st">","</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>gene_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">annot</span><span class="op">$</span><span class="va">gene_id</span>, <span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">ids</span><span class="op">)</span><span class="op">)</span>, go <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">ids</span><span class="op">)</span><span class="op">)</span></span>
@@ -377,7 +417,7 @@ if it had no annotation package: It keeps only the <code>GO BP</code>
 column, builds <code>TERM2GENE</code> from it, and runs ORA on the
 up-regulated genes against the tested ones. Gene ids in
 <code>TERM2GENE</code> must be the rownames of your counts.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rd</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/SummarizedExperiment/man/SummarizedExperiment-class.html" class="external-link">rowData</a></span><span class="op">(</span><span class="va">se</span><span class="op">)</span></span>
 <span><span class="va">bp</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/strsplit.html" class="external-link">strsplit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">rd</span><span class="op">[[</span><span class="st">"GO BP"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="st">"; "</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">t2g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>term <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">bp</span><span class="op">)</span>, gene <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">rd</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">bp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -408,7 +448,7 @@ then the direction (<code>upGenes</code>, <code>downGenes</code>,
 <p>If your pipeline isn’t in R (a Python script, an exporter app), write
 the <code>.h5ad</code> yourself following the format spec that ships
 with the package:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"spec/exploreDE-h5ad-1.0.md"</span>, package <span class="op">=</span> <span class="st">"exploreDE"</span><span class="op">)</span></span></code></pre></div>
 <p>It lists every required key, the proteomics profile (protein,
 peptide, phospho, and precursor levels), and a minimal Python writer
@@ -428,6 +468,19 @@ The default sources are APB Export jobs and public pStore; set the
 environment variable <code>EXPLOREDE_URL_SOURCES</code> (comma-separated
 <code>https://</code> prefixes) to change them. The file is downloaded
 without redirects, up to 1 GB, and then checked like an upload.</p>
+<p>At FGCZ, <code>?data=</code> also takes the path of an
+<code>.h5ad</code> on gStore, such as
+<code>?data=p28247/o43844_exploreDE/run1.h5ad</code>, which is opened
+after the same project check as a SUSHI result. To compare several
+files, name them all, as repeated parameters
+(<code>?data=a.h5ad&amp;data=b.h5ad</code>) or separated by commas
+(<code>?data=a.h5ad,b.h5ad</code>): The first opens in the tabs, and the
+contrasts of all of them are loaded into the Multi DE tabs, as when
+several files are uploaded at once. In Multi DE’s <strong>Data
+Selection</strong>, more files on gStore can be added by path or by
+their fgcz-sushi or fgcz-gstore link, next to the upload. A saved
+session records such files by their gStore path and opens them again
+when it is loaded.</p>
 </div>
 <div class="section level2">
 <h2 id="saving-your-settings">Saving your settings<a class="anchor" aria-label="anchor" href="#saving-your-settings"></a>
@@ -443,7 +496,7 @@ described in
 <div class="section level2">
 <h2 id="session-info">Session info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -489,12 +542,12 @@ described in
 <span><span class="co">#&gt;  [23] ggtangle_0.1.5              zip_3.0.2                  </span></span>
 <span><span class="co">#&gt;  [25] askpass_1.2.1               reticulate_1.47.0          </span></span>
 <span><span class="co">#&gt;  [27] ggvenn_0.1.19               cowplot_1.2.0              </span></span>
-<span><span class="co">#&gt;  [29] DBI_1.3.0                   RColorBrewer_1.1-3         </span></span>
+<span><span class="co">#&gt;  [29] DBI_1.4.0                   RColorBrewer_1.1-3         </span></span>
 <span><span class="co">#&gt;  [31] abind_1.4-8                 purrr_1.2.2                </span></span>
 <span><span class="co">#&gt;  [33] yulab.utils_0.2.7           tweenr_2.0.3               </span></span>
 <span><span class="co">#&gt;  [35] aisdk_1.4.12                gdtools_0.6.0              </span></span>
 <span><span class="co">#&gt;  [37] enrichplot_2.0.0            ggrepel_0.9.8              </span></span>
-<span><span class="co">#&gt;  [39] tidytree_0.4.9              pkgdown_2.2.1              </span></span>
+<span><span class="co">#&gt;  [39] tidytree_0.5.0              pkgdown_2.2.1              </span></span>
 <span><span class="co">#&gt;  [41] svglite_2.2.2               codetools_0.2-20           </span></span>
 <span><span class="co">#&gt;  [43] DelayedArray_0.40.0         scuttle_1.24.0             </span></span>
 <span><span class="co">#&gt;  [45] DOSE_4.8.0                  DT_0.34.0                  </span></span>
@@ -506,7 +559,7 @@ described in
 <span><span class="co">#&gt;  [57] ggnewscale_0.5.2            treeio_1.38.0              </span></span>
 <span><span class="co">#&gt;  [59] ragg_1.5.2                  Rcpp_1.1.2                 </span></span>
 <span><span class="co">#&gt;  [61] glue_1.8.1                  SparseArray_1.13.5         </span></span>
-<span><span class="co">#&gt;  [63] BiocBaseUtils_1.16.0        xfun_0.62                  </span></span>
+<span><span class="co">#&gt;  [63] BiocBaseUtils_1.16.0        xfun_0.63                  </span></span>
 <span><span class="co">#&gt;  [65] qvalue_2.46.0               dplyr_1.2.1                </span></span>
 <span><span class="co">#&gt;  [67] shinydashboard_0.7.3        withr_3.0.3                </span></span>
 <span><span class="co">#&gt;  [69] BiocManager_1.30.27         fastmap_1.2.0              </span></span>
@@ -516,15 +569,15 @@ described in
 <span><span class="co">#&gt;  [77] R6_2.6.1                    mime_0.13                  </span></span>
 <span><span class="co">#&gt;  [79] gridGraphics_0.5-1          textshaping_1.1.0          </span></span>
 <span><span class="co">#&gt;  [81] colorspace_2.1-4            GO.db_3.24.0               </span></span>
-<span><span class="co">#&gt;  [83] gtools_3.9.5                RSQLite_3.53.3             </span></span>
+<span><span class="co">#&gt;  [83] gtools_3.9.5                RSQLite_3.54.1             </span></span>
 <span><span class="co">#&gt;  [85] tidyr_1.3.2                 fontLiberation_0.1.0       </span></span>
-<span><span class="co">#&gt;  [87] data.table_1.18.6.1         treelayout_0.1.0           </span></span>
+<span><span class="co">#&gt;  [87] data.table_1.18.6.1         treelayout_0.1.1           </span></span>
 <span><span class="co">#&gt;  [89] S4Arrays_1.14.0             httr_1.4.9                 </span></span>
 <span><span class="co">#&gt;  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           </span></span>
 <span><span class="co">#&gt;  [93] ggstats_0.14.0              pkgconfig_2.0.3            </span></span>
 <span><span class="co">#&gt;  [95] gtable_0.3.6                blob_1.3.0                 </span></span>
 <span><span class="co">#&gt;  [97] S7_1.0.0                    SingleCellExperiment_1.36.0</span></span>
-<span><span class="co">#&gt;  [99] XVector_0.54.0              clusterProfiler_4.22.0     </span></span>
+<span><span class="co">#&gt;  [99] XVector_0.54.0              clusterProfiler_4.22.1     </span></span>
 <span><span class="co">#&gt; [101] htmltools_0.5.9             fontBitstreamVera_0.1.1    </span></span>
 <span><span class="co">#&gt; [103] carData_3.0-6               bookdown_0.48              </span></span>
 <span><span class="co">#&gt; [105] scales_1.4.0                kableExtra_1.4.1           </span></span>
@@ -536,7 +589,7 @@ described in
 <span><span class="co">#&gt; [117] rhdf5_2.58.0                stringr_1.6.0              </span></span>
 <span><span class="co">#&gt; [119] shinycssloaders_1.1.0       parallel_4.6.2             </span></span>
 <span><span class="co">#&gt; [121] miniUI_0.1.2                vipor_0.4.7                </span></span>
-<span><span class="co">#&gt; [123] AnnotationDbi_1.75.2        desc_1.4.3                 </span></span>
+<span><span class="co">#&gt; [123] AnnotationDbi_1.76.1        desc_1.4.3                 </span></span>
 <span><span class="co">#&gt; [125] pillar_1.11.1               grid_4.6.2                 </span></span>
 <span><span class="co">#&gt; [127] vctrs_0.7.3                 promises_1.5.0             </span></span>
 <span><span class="co">#&gt; [129] ggpubr_1.0.0                car_3.1-5                  </span></span>
@@ -548,7 +601,7 @@ described in
 <span><span class="co">#&gt; [141] sortable_0.6.0              ggsignif_0.6.4             </span></span>
 <span><span class="co">#&gt; [143] ps_1.9.3                    plyr_1.8.9                 </span></span>
 <span><span class="co">#&gt; [145] fs_2.1.0                    ggbeeswarm_0.7.3           </span></span>
-<span><span class="co">#&gt; [147] ggiraph_0.9.7               stringi_1.8.9              </span></span>
+<span><span class="co">#&gt; [147] ggiraph_0.9.8               stringi_1.8.9              </span></span>
 <span><span class="co">#&gt; [149] BiocParallel_1.48.0         viridisLite_0.4.3          </span></span>
 <span><span class="co">#&gt; [151] assertthat_0.2.1            Biostrings_2.82.0          </span></span>
 <span><span class="co">#&gt; [153] lazyeval_0.2.3              colourpicker_1.3.0         </span></span>

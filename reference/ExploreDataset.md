@@ -96,6 +96,8 @@ return an object inheriting from `ExploreDataset`.
 
 - [`ExploreDataset$contrast_label()`](#method-ExploreDataset-contrast_label)
 
+- [`ExploreDataset$contrast_display()`](#method-ExploreDataset-contrast_display)
+
 - [`ExploreDataset$de_display_extras()`](#method-ExploreDataset-de_display_extras)
 
 - [`ExploreDataset$has_pvalue()`](#method-ExploreDataset-has_pvalue)
@@ -612,6 +614,27 @@ on an unknown contrast.
 
 ------------------------------------------------------------------------
 
+### `ExploreDataset$contrast_display()`
+
+Name of a contrast as shown where one is chosen:
+`"<test> vs <reference> (<method>)"` when the contrast name is not
+`<test>_vs_<reference>` and its method is known, unless another contrast
+would read the same; otherwise the contrast name. Errors on an unknown
+contrast.
+
+#### Usage
+
+    ExploreDataset$contrast_display(contrast)
+
+#### Arguments
+
+- `contrast`:
+
+  Contrast name, one of
+  [`contrasts()`](https://rdrr.io/r/stats/contrasts.html).
+
+------------------------------------------------------------------------
+
 ### `ExploreDataset$de_display_extras()`
 
 Names of extra DE columns shown for display only (e.g. `SaintScore`),
@@ -807,7 +830,6 @@ The objects of this class are cloneable with this method.
 ``` r
 se <- readRDS(system.file("examples/proteomics/SummarizedExperiment.rds", package = "exploreDE"))
 #> Loading required namespace: SummarizedExperiment
-#> Warning: replacing previous import ‘S4Arrays::makeNindexFromArrayViewport’ by ‘DelayedArray::makeNindexFromArrayViewport’ when loading ‘SummarizedExperiment’
 eds <- new_explore_dataset(se)
 inherits(eds, "ExploreDataset")
 #> [1] TRUE

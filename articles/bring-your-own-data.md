@@ -59,8 +59,6 @@ labels such as `organism`, `ref_build`, and `factors`.
 ``` r
 library(exploreDE)
 library(SummarizedExperiment)
-#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
-#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 out_dir <- tempdir()
 ```
 
@@ -103,6 +101,47 @@ build_explore_h5ad(
   de      = list(B_vs_A = de_prot)
 )
 ```
+
+### Several methods for the same groups
+
+A contrast’s name normally says what it compares,
+`<test>_vs_<reference>`. To keep several analyses of the same two groups
+in one file, such as prolfqua’s linear model, limma, and SAINTexpress on
+an AP-MS experiment, name them as you like and say in `contrasts` what
+each compares and how. `model` is shown with the contrast wherever one
+is chosen (“WT vs KO (limma)”), and `thresholds` sets the FDR and log2
+fold change at which that contrast’s features count as up or down.
+SAINTexpress scores a bait against pooled controls, so its `reference`
+may name several groups.
+
+``` r
+build_explore_h5ad(
+  x       = list(intensities = intensities),
+  out     = file.path(out_dir, "apms.h5ad"),
+  omics   = "proteomics",
+  coldata = coldata,                        # column G_ with levels WT, KO, Ctrl
+  de      = list(WT_vs_KO_lm    = lm_table, # prolfqua: diff, p.value, FDR
+                 WT_vs_KO_limma = limma_table,
+                 WT_SAINT       = saint_table), # log2_EFCs, BFDR, SaintScore
+  contrasts = list(
+    WT_vs_KO_lm    = list(factor = "G_", test = "WT", reference = "KO",
+                          model = "lm",
+                          thresholds = list(fdr = 0.05, log2fc = 1)),
+    WT_vs_KO_limma = list(factor = "G_", test = "WT", reference = "KO",
+                          model = "limma",
+                          thresholds = list(fdr = 0.05, log2fc = 1)),
+    WT_SAINT       = list(factor = "G_", test = "WT",
+                          reference = c("KO", "Ctrl"),   # pooled controls
+                          model = "SAINTexpress",
+                          thresholds = list(fdr = 0.05)) # BFDR
+  )
+)
+```
+
+The SAINTexpress table needs no `de_columns`: The dictionary maps
+`log2_EFCs` to the log2 fold change, `BFDR` to the FDR, and keeps
+`SaintScore` as an extra score; there is no p-value. Contrasts left out
+of `contrasts` must still be named `<test>_vs_<reference>`.
 
 ### RNA-seq with DE and pathways
 
@@ -336,6 +375,18 @@ environment variable `EXPLOREDE_URL_SOURCES` (comma-separated `https://`
 prefixes) to change them. The file is downloaded without redirects, up
 to 1 GB, and then checked like an upload.
 
+At FGCZ, `?data=` also takes the path of an `.h5ad` on gStore, such as
+`?data=p28247/o43844_exploreDE/run1.h5ad`, which is opened after the
+same project check as a SUSHI result. To compare several files, name
+them all, as repeated parameters (`?data=a.h5ad&data=b.h5ad`) or
+separated by commas (`?data=a.h5ad,b.h5ad`): The first opens in the
+tabs, and the contrasts of all of them are loaded into the Multi DE
+tabs, as when several files are uploaded at once. In Multi DE’s **Data
+Selection**, more files on gStore can be added by path or by their
+fgcz-sushi or fgcz-gstore link, next to the upload. A saved session
+records such files by their gStore path and opens them again when it is
+loaded.
+
 ## Saving your settings
 
 The **Save / Load Session** tab downloads your settings across every tab
@@ -393,12 +444,12 @@ sessionInfo()
 #>  [23] ggtangle_0.1.5              zip_3.0.2                  
 #>  [25] askpass_1.2.1               reticulate_1.47.0          
 #>  [27] ggvenn_0.1.19               cowplot_1.2.0              
-#>  [29] DBI_1.3.0                   RColorBrewer_1.1-3         
+#>  [29] DBI_1.4.0                   RColorBrewer_1.1-3         
 #>  [31] abind_1.4-8                 purrr_1.2.2                
 #>  [33] yulab.utils_0.2.7           tweenr_2.0.3               
 #>  [35] aisdk_1.4.12                gdtools_0.6.0              
 #>  [37] enrichplot_2.0.0            ggrepel_0.9.8              
-#>  [39] tidytree_0.4.9              pkgdown_2.2.1              
+#>  [39] tidytree_0.5.0              pkgdown_2.2.1              
 #>  [41] svglite_2.2.2               codetools_0.2-20           
 #>  [43] DelayedArray_0.40.0         scuttle_1.24.0             
 #>  [45] DOSE_4.8.0                  DT_0.34.0                  
@@ -410,7 +461,7 @@ sessionInfo()
 #>  [57] ggnewscale_0.5.2            treeio_1.38.0              
 #>  [59] ragg_1.5.2                  Rcpp_1.1.2                 
 #>  [61] glue_1.8.1                  SparseArray_1.13.5         
-#>  [63] BiocBaseUtils_1.16.0        xfun_0.62                  
+#>  [63] BiocBaseUtils_1.16.0        xfun_0.63                  
 #>  [65] qvalue_2.46.0               dplyr_1.2.1                
 #>  [67] shinydashboard_0.7.3        withr_3.0.3                
 #>  [69] BiocManager_1.30.27         fastmap_1.2.0              
@@ -420,15 +471,15 @@ sessionInfo()
 #>  [77] R6_2.6.1                    mime_0.13                  
 #>  [79] gridGraphics_0.5-1          textshaping_1.1.0          
 #>  [81] colorspace_2.1-4            GO.db_3.24.0               
-#>  [83] gtools_3.9.5                RSQLite_3.53.3             
+#>  [83] gtools_3.9.5                RSQLite_3.54.1             
 #>  [85] tidyr_1.3.2                 fontLiberation_0.1.0       
-#>  [87] data.table_1.18.6.1         treelayout_0.1.0           
+#>  [87] data.table_1.18.6.1         treelayout_0.1.1           
 #>  [89] S4Arrays_1.14.0             httr_1.4.9                 
 #>  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           
 #>  [93] ggstats_0.14.0              pkgconfig_2.0.3            
 #>  [95] gtable_0.3.6                blob_1.3.0                 
 #>  [97] S7_1.0.0                    SingleCellExperiment_1.36.0
-#>  [99] XVector_0.54.0              clusterProfiler_4.22.0     
+#>  [99] XVector_0.54.0              clusterProfiler_4.22.1     
 #> [101] htmltools_0.5.9             fontBitstreamVera_0.1.1    
 #> [103] carData_3.0-6               bookdown_0.48              
 #> [105] scales_1.4.0                kableExtra_1.4.1           
@@ -440,7 +491,7 @@ sessionInfo()
 #> [117] rhdf5_2.58.0                stringr_1.6.0              
 #> [119] shinycssloaders_1.1.0       parallel_4.6.2             
 #> [121] miniUI_0.1.2                vipor_0.4.7                
-#> [123] AnnotationDbi_1.75.2        desc_1.4.3                 
+#> [123] AnnotationDbi_1.76.1        desc_1.4.3                 
 #> [125] pillar_1.11.1               grid_4.6.2                 
 #> [127] vctrs_0.7.3                 promises_1.5.0             
 #> [129] ggpubr_1.0.0                car_3.1-5                  
@@ -452,7 +503,7 @@ sessionInfo()
 #> [141] sortable_0.6.0              ggsignif_0.6.4             
 #> [143] ps_1.9.3                    plyr_1.8.9                 
 #> [145] fs_2.1.0                    ggbeeswarm_0.7.3           
-#> [147] ggiraph_0.9.7               stringi_1.8.9              
+#> [147] ggiraph_0.9.8               stringi_1.8.9              
 #> [149] BiocParallel_1.48.0         viridisLite_0.4.3          
 #> [151] assertthat_0.2.1            Biostrings_2.82.0          
 #> [153] lazyeval_0.2.3              colourpicker_1.3.0         

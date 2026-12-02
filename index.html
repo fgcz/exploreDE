@@ -140,8 +140,11 @@
 <li>
 <code>?data=&lt;result directory&gt;</code>: a SUSHI result on FGCZ’s gStore (LDAP-checked)</li>
 <li>
+<code>?data=&lt;path to an .h5ad on gStore&gt;</code>: an exploreDE file on gStore, e.g. <code>p28247/o43844_exploreDE/file.h5ad</code> (LDAP-checked)</li>
+<li>
 <code>?data=&lt;percent-encoded https link to an .h5ad&gt;</code>: a file from an allowed source (by default APB Export jobs and public pStore; set <code>EXPLOREDE_URL_SOURCES</code> to change the list). Plain <code>https://</code> only, no redirects, up to 1 GB.</li>
 </ul>
+<p>To compare several datasets, name them all: <code>?data=a&amp;data=b</code> or <code>?data=a,b</code>. The first opens in the tabs; the contrasts of the others join the Multi DE tabs, as if added there. These extra datasets must be on gStore (an <code>.h5ad</code>, or a SUSHI result directory for RNA-seq) and pass the same project check. In Multi DE’s <strong>Data Selection</strong>, proteomics and <code>.h5ad</code> datasets can also add <code>.h5ad</code> files on gStore by path or by their fgcz-sushi / fgcz-gstore link, next to uploading them. A saved session records these files by their gStore path and opens them again.</p>
 <p>The LDAP check takes the user from the <code>SHINYPROXY_USERNAME</code> environment variable, read once per R process, so run the app behind ShinyProxy with one container per user. Without that variable (plain Shiny Server, for example) every gStore link is refused; the demo, uploads and <code>https://</code> links still work.</p>
 </div>
 <div class="section level2">

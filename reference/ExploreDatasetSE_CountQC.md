@@ -36,6 +36,7 @@ Inherited methods
 - [`ExploreDataset$assay_is_log2()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-assay_is_log2)
 - [`ExploreDataset$assay_label()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-assay_label)
 - [`ExploreDataset$background_expression()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-background_expression)
+- [`ExploreDataset$contrast_display()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-contrast_display)
 - [`ExploreDataset$contrast_label()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-contrast_label)
 - [`ExploreDataset$contrast_meta()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-contrast_meta)
 - [`ExploreDataset$contrasts()`](https://fgcz.github.io/exploreDE/reference/ExploreDataset.html#method-contrasts)

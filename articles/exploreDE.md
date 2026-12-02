@@ -165,8 +165,6 @@ opening it in the app, or for reusing the numbers the app shows.
 library(exploreDE)
 se <- readRDS(system.file("examples/genomics/deResult.rds", package = "exploreDE"))
 eds <- new_explore_dataset(se)
-#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
-#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 eds
 #> <ExploreDatasetSE_RNASeq  (se)>
 #>   data_type:        RNASeq
@@ -432,12 +430,12 @@ sessionInfo()
 #>  [23] ggtangle_0.1.5              zip_3.0.2                  
 #>  [25] askpass_1.2.1               reticulate_1.47.0          
 #>  [27] ggvenn_0.1.19               cowplot_1.2.0              
-#>  [29] DBI_1.3.0                   RColorBrewer_1.1-3         
+#>  [29] DBI_1.4.0                   RColorBrewer_1.1-3         
 #>  [31] abind_1.4-8                 purrr_1.2.2                
 #>  [33] yulab.utils_0.2.7           tweenr_2.0.3               
 #>  [35] aisdk_1.4.12                gdtools_0.6.0              
 #>  [37] enrichplot_2.0.0            ggrepel_0.9.8              
-#>  [39] tidytree_0.4.9              pkgdown_2.2.1              
+#>  [39] tidytree_0.5.0              pkgdown_2.2.1              
 #>  [41] svglite_2.2.2               codetools_0.2-20           
 #>  [43] DelayedArray_0.40.0         scuttle_1.24.0             
 #>  [45] DOSE_4.8.0                  DT_0.34.0                  
@@ -449,7 +447,7 @@ sessionInfo()
 #>  [57] ggnewscale_0.5.2            treeio_1.38.0              
 #>  [59] ragg_1.5.2                  Rcpp_1.1.2                 
 #>  [61] glue_1.8.1                  SparseArray_1.13.5         
-#>  [63] BiocBaseUtils_1.16.0        xfun_0.62                  
+#>  [63] BiocBaseUtils_1.16.0        xfun_0.63                  
 #>  [65] qvalue_2.46.0               dplyr_1.2.1                
 #>  [67] shinydashboard_0.7.3        withr_3.0.3                
 #>  [69] BiocManager_1.30.27         fastmap_1.2.0              
@@ -459,15 +457,15 @@ sessionInfo()
 #>  [77] R6_2.6.1                    mime_0.13                  
 #>  [79] gridGraphics_0.5-1          textshaping_1.1.0          
 #>  [81] colorspace_2.1-4            GO.db_3.24.0               
-#>  [83] gtools_3.9.5                RSQLite_3.53.3             
+#>  [83] gtools_3.9.5                RSQLite_3.54.1             
 #>  [85] tidyr_1.3.2                 fontLiberation_0.1.0       
-#>  [87] data.table_1.18.6.1         treelayout_0.1.0           
+#>  [87] data.table_1.18.6.1         treelayout_0.1.1           
 #>  [89] S4Arrays_1.14.0             httr_1.4.9                 
 #>  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           
 #>  [93] ggstats_0.14.0              pkgconfig_2.0.3            
 #>  [95] gtable_0.3.6                blob_1.3.0                 
 #>  [97] S7_1.0.0                    SingleCellExperiment_1.36.0
-#>  [99] XVector_0.54.0              clusterProfiler_4.22.0     
+#>  [99] XVector_0.54.0              clusterProfiler_4.22.1     
 #> [101] htmltools_0.5.9             fontBitstreamVera_0.1.1    
 #> [103] carData_3.0-6               bookdown_0.48              
 #> [105] scales_1.4.0                kableExtra_1.4.1           
@@ -479,7 +477,7 @@ sessionInfo()
 #> [117] rhdf5_2.58.0                stringr_1.6.0              
 #> [119] shinycssloaders_1.1.0       parallel_4.6.2             
 #> [121] miniUI_0.1.2                vipor_0.4.7                
-#> [123] AnnotationDbi_1.75.2        desc_1.4.3                 
+#> [123] AnnotationDbi_1.76.1        desc_1.4.3                 
 #> [125] pillar_1.11.1               grid_4.6.2                 
 #> [127] vctrs_0.7.3                 promises_1.5.0             
 #> [129] ggpubr_1.0.0                car_3.1-5                  
@@ -491,7 +489,7 @@ sessionInfo()
 #> [141] sortable_0.6.0              ggsignif_0.6.4             
 #> [143] ps_1.9.3                    plyr_1.8.9                 
 #> [145] fs_2.1.0                    ggbeeswarm_0.7.3           
-#> [147] ggiraph_0.9.7               stringi_1.8.9              
+#> [147] ggiraph_0.9.8               stringi_1.8.9              
 #> [149] BiocParallel_1.48.0         viridisLite_0.4.3          
 #> [151] assertthat_0.2.1            Biostrings_2.82.0          
 #> [153] lazyeval_0.2.3              colourpicker_1.3.0         

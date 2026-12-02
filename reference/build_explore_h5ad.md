@@ -31,7 +31,8 @@ build_explore_h5ad(
   organism = NA_character_,
   ref_build = NA_character_,
   mirror = NULL,
-  compression = c("gzip", "none")
+  compression = c("gzip", "none"),
+  contrasts = NULL
 )
 ```
 
@@ -78,7 +79,9 @@ build_explore_h5ad(
   (`inst/dictionaries/column_patterns.json`), overridable with
   `de_columns`. An optional extra score column (e.g. SAINTexpress's
   `SaintScore`) is picked up by the dictionary alone and shown for
-  display under its own column name.
+  display under its own column name. To name contrasts freely, e.g.
+  several methods for one pair of groups, state their groups in
+  `contrasts`.
 
 - de_columns:
 
@@ -148,6 +151,24 @@ build_explore_h5ad(
 
   HDF5 compression of the datasets: `"gzip"` (default; readable by every
   HDF5 reader, Python `anndata` included) or `"none"`.
+
+- contrasts:
+
+  Optional: What each contrast of `de` compares, so that its name can be
+  anything (e.g. `WT_vs_KO_limma` and `WT_vs_KO_SAINT`, two methods for
+  the same groups). A list keyed by contrast name, each entry
+  `list(factor = , test = , reference = , model = , thresholds = )`:
+  `test` and `reference` are levels of the `coldata` column `factor`
+  (left out, the factor holding both is used); `reference` may list
+  several levels, the pooled controls of SAINTexpress. `model`
+  (optional) names the method, shown with the contrast in the app, e.g.
+  `"limma"` or `"SAINTexpress"`. `thresholds` (optional) is
+  `list(fdr = , log2fc = )`: The cut-offs at which this contrast's
+  features count as up or down for pathway analysis (default FDR 0.05,
+  \|log2FC\| 0). Contrasts not listed must be named
+  `<test>_vs_<reference>`, as without `contrasts`. Contrast names are
+  stored lower-cased, with every run of other characters than letters
+  and numbers turned into `_`, so they must stay distinct after that.
 
 ## Value
 
