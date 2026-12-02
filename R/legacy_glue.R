@@ -185,7 +185,12 @@ legacy_multi_contrast_from_eds <- function(eds, contrast, counts = multi_count_l
     genes = genes,
     allPathways = eds$all_pathways(),
     design = paste0(test, "--over--", ref),
-    designLevels = c(test, ref)
+    designLevels = c(test, ref),
+    # Several methods can compare the same two groups in one file; these keep
+    # them apart where the groups alone would not (the Data Selection table).
+    method = cm$method %||% NA_character_,
+    contrastKey = contrast,
+    contrastLabel = eds$contrast_display(contrast)
   )
 
   # ---- enrichment (nested ont -> sig / ont, with Label) -------------------

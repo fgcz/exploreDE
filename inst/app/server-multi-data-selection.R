@@ -639,11 +639,19 @@ observeEvent(input$multiImportButton, {
 # 3. Selected Datasets Management
 output$multiSelectedDatasetsTable <- DT::renderDataTable({
   req(length(multiDeReactive$results) > 0)
-  data.frame(
+  tab <- data.frame(
     Name = names(multiDeReactive$results),
     Type = sapply(multiDeReactive$results, function(x) x$dataType),
     stringsAsFactors = FALSE
-  ) %>%
+  )
+  # The contrast and its method, when a file says which: Several methods for
+  # the same two groups are otherwise told apart by their names alone.
+  contrast_lab <- vapply(multiDeReactive$results, function(x) x$contrastLabel %||% "", character(1))
+  contrast_key <- vapply(multiDeReactive$results, function(x) x$contrastKey %||% "", character(1))
+  if (any(contrast_lab != contrast_key)) {
+    tab$Contrast <- contrast_lab
+  }
+  tab %>%
     DT::datatable(
       selection = "multiple",
       editable = FALSE, # Disable inline editing - use text inputs below instead

@@ -108,6 +108,46 @@ build_explore_h5ad(
 )
 ```
 
+### Several methods for the same groups
+
+A contrast's name normally says what it compares, `<test>_vs_<reference>`.
+To keep several analyses of the same two groups in one file, such as
+prolfqua's linear model, limma, and SAINTexpress on an AP-MS experiment, name
+them as you like and say in `contrasts` what each compares and how. `model`
+is shown with the contrast wherever one is chosen ("WT vs KO (limma)"), and
+`thresholds` sets the FDR and log2 fold change at which that contrast's
+features count as up or down. SAINTexpress scores a bait against pooled
+controls, so its `reference` may name several groups.
+
+```{r several-methods, eval = FALSE}
+build_explore_h5ad(
+  x       = list(intensities = intensities),
+  out     = file.path(out_dir, "apms.h5ad"),
+  omics   = "proteomics",
+  coldata = coldata,                        # column G_ with levels WT, KO, Ctrl
+  de      = list(WT_vs_KO_lm    = lm_table, # prolfqua: diff, p.value, FDR
+                 WT_vs_KO_limma = limma_table,
+                 WT_SAINT       = saint_table), # log2_EFCs, BFDR, SaintScore
+  contrasts = list(
+    WT_vs_KO_lm    = list(factor = "G_", test = "WT", reference = "KO",
+                          model = "lm",
+                          thresholds = list(fdr = 0.05, log2fc = 1)),
+    WT_vs_KO_limma = list(factor = "G_", test = "WT", reference = "KO",
+                          model = "limma",
+                          thresholds = list(fdr = 0.05, log2fc = 1)),
+    WT_SAINT       = list(factor = "G_", test = "WT",
+                          reference = c("KO", "Ctrl"),   # pooled controls
+                          model = "SAINTexpress",
+                          thresholds = list(fdr = 0.05)) # BFDR
+  )
+)
+```
+
+The SAINTexpress table needs no `de_columns`: The dictionary maps `log2_EFCs`
+to the log2 fold change, `BFDR` to the FDR, and keeps `SaintScore` as an extra
+score; there is no p-value. Contrasts left out of `contrasts` must still be
+named `<test>_vs_<reference>`.
+
 ### RNA-seq with DE and pathways
 
 The same SUSHI result, this time with everything: two count layers, feature

@@ -60,10 +60,18 @@ Optional:
   Every column is kept.
 - `de`: named list, one DE table (data.frame / `DESeqResults`) per contrast,
   e.g. `list(Treat_vs_Ctrl = res)`, where `Treat` and `Ctrl` are levels of one
-  `coldata` factor (other names are an error). Only the recognised statistics are kept
+  `coldata` factor (other names are an error, unless the contrast is in
+  `contrasts`). Only the recognised statistics are kept
   per contrast (log2 fold change, p-value, FDR, optional extra score, optional
   `usedInTest` flag); other
   DE columns are dropped, so put per-feature information in `rowdata`.
+- `contrasts`: what each contrast of `de` compares, when its name can't say
+  it, e.g. several methods for the same groups. Named like `de`, each
+  `list(factor = , test = , reference = , model = , thresholds = )`;
+  `reference` may name several groups (SAINTexpress's pooled controls);
+  `model` (e.g. `"limma"`, `"SAINTexpress"`) is shown with the contrast;
+  `thresholds = list(fdr = , log2fc = )` sets that contrast's cut-offs for up
+  and down features. Contrasts not in it are named `<test>_vs_<reference>`.
 - `pathways`: named by contrast (a subset of `de`'s names), each a list with
   `ora` and/or `gsea`. Values: clusterProfiler `enrichResult`/`gseaResult`,
   plain data.frames, or nested lists of either. Data.frames must use
@@ -104,6 +112,28 @@ build_explore_h5ad(
   out     = "proteomics.h5ad", omics = "proteomics",
   coldata = colData(se_prot), rowdata = de_prot, factors = "G_",
   de      = list(B_vs_A = de_prot)
+)
+```
+
+Several methods for the same two groups (AP-MS: prolfqua lm, limma, and
+SAINTexpress, which scores the bait against pooled controls). Name the
+contrasts freely and state their groups in `contrasts`; no `de_columns` is
+needed for SAINTexpress (`log2_EFCs`, `BFDR`, and `SaintScore` are
+recognised):
+
+```r
+build_explore_h5ad(
+  x = list(intensities = intensities), out = "apms.h5ad", omics = "proteomics",
+  coldata = coldata,                       # G_: WT, KO, Ctrl
+  de = list(WT_vs_KO_lm = lm_tab, WT_vs_KO_limma = limma_tab, WT_SAINT = saint_tab),
+  contrasts = list(
+    WT_vs_KO_lm    = list(factor = "G_", test = "WT", reference = "KO", model = "lm",
+                          thresholds = list(fdr = 0.05, log2fc = 1)),
+    WT_vs_KO_limma = list(factor = "G_", test = "WT", reference = "KO", model = "limma",
+                          thresholds = list(fdr = 0.05, log2fc = 1)),
+    WT_SAINT       = list(factor = "G_", test = "WT", reference = c("KO", "Ctrl"),
+                          model = "SAINTexpress", thresholds = list(fdr = 0.05))
+  )
 )
 ```
 

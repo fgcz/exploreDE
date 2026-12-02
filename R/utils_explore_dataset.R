@@ -362,6 +362,33 @@ eds_genomics_features <- function(se, cfg) {
 # Regex-safe identifier (used for contrast names built from group labels).
 eds_safe <- function(x) gsub("[^A-Za-z0-9_]+", "_", x)
 
+# The picker label of one contrast, before duplicates are resolved.
+.contrast_display_one <- function(key, cm) {
+  test <- cm[["test_group"]] %||% NA_character_
+  # [[ ]]: $reference_group would partial-match reference_groups.
+  refs <- cm[["reference_groups"]] %||% cm[["reference_group"]] %||% NA_character_
+  refs <- refs[!is.na(refs)]
+  method <- cm[["method"]] %||% ""
+  known <- !is.na(test) && length(refs) && !is.na(method) && nzchar(method)
+  if (!known || (length(refs) == 1L && identical(key, paste0(eds_safe(test), "_vs_", eds_safe(refs))))) {
+    return(key)
+  }
+  sprintf("%s vs %s (%s)", test, if (length(refs) > 1L) "pooled controls" else refs, method)
+}
+
+# The picker labels of all contrasts (ExploreDataset$contrast_display()), from
+# the contrast_meta list: "<test> vs <reference> (<method>)", or "<test> vs
+# pooled controls (<method>)", for a contrast whose name is not
+# "<test>_vs_<reference>" and whose method is known. Every other contrast, and
+# any two that would read the same, keep their names.
+eds_contrast_display <- function(contrast_meta) {
+  keys <- names(contrast_meta) %||% character()
+  lab <- vapply(keys, function(key) .contrast_display_one(key, contrast_meta[[key]]), character(1))
+  dup <- lab %in% lab[duplicated(lab)]
+  lab[dup] <- keys[dup]
+  stats::setNames(lab, keys)
+}
+
 # VST of raw counts (features x samples, cast to integer). DESeq2's fast vst()
 # fits the dispersion trend on 1000 features with a mean normalised count
 # above 5 and stops with fewer; then the full

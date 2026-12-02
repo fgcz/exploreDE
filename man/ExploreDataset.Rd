@@ -69,6 +69,7 @@ try(ExploreDataset$new())
     \item \href{#method-ExploreDataset-de_all}{\code{ExploreDataset$de_all()}}
     \item \href{#method-ExploreDataset-contrast_meta}{\code{ExploreDataset$contrast_meta()}}
     \item \href{#method-ExploreDataset-contrast_label}{\code{ExploreDataset$contrast_label()}}
+    \item \href{#method-ExploreDataset-contrast_display}{\code{ExploreDataset$contrast_display()}}
     \item \href{#method-ExploreDataset-de_display_extras}{\code{ExploreDataset$de_display_extras()}}
     \item \href{#method-ExploreDataset-has_pvalue}{\code{ExploreDataset$has_pvalue()}}
     \item \href{#method-ExploreDataset-enrichment_kinds}{\code{ExploreDataset$enrichment_kinds()}}
@@ -628,6 +629,27 @@ thresholds. Errors on an unknown contrast.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ExploreDataset$contrast_label(contrast)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{contrast}}{Contrast name, one of \code{contrasts()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ExploreDataset-contrast_display"></a>}}
+\if{latex}{\out{\hypertarget{method-ExploreDataset-contrast_display}{}}}
+\subsection{\code{ExploreDataset$contrast_display()}}{
+  Name of a contrast as shown where one is chosen: \code{"<test> vs <reference> (<method>)"} when
+the contrast name is not \verb{<test>_vs_<reference>} and its method is known, unless another contrast would
+read the same; otherwise the contrast name. Errors on an unknown contrast.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ExploreDataset$contrast_display(contrast)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

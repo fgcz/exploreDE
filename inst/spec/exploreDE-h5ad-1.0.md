@@ -250,11 +250,13 @@ there `uns$de` partial-matches `uns$design`.
 | Field | Status | Meaning |
 |---|---|---|
 | `test_group` | MUST | A level of the grouping factor. Drives the boxplot group order and the per-group means. |
-| `reference_group` | MUST | A level of the grouping factor. |
-| `contrast_formula` | SHOULD | The contrast's display name and its key inside the app. Default: `<test>_vs_<reference>`, else `<slot>`. |
+| `reference_group` | MUST, unless `reference_groups` | A level of the grouping factor. |
+| `reference_groups` | MAY | Several levels, the pooled controls a SAINTexpress bait is scored against; then `reference_group` is left out. |
+| `contrast_formula` | SHOULD | The contrast's name and its key inside the app. Any text, e.g. `WT_vs_KO_limma` and `WT_vs_KO_SAINT` for two methods on the same groups: The app reads the groups from `test_group` and `reference_group(s)`, never from the name. Default: `<test>_vs_<reference>`, else `<slot>`. |
 | `factor_used` | SHOULD | The `factor_*` column the contrast is on. |
-| `model` | SHOULD | `"prolfqua"`, `"DESeq2"`, `"limma"`, … (informational). |
+| `model` | SHOULD | The method: `"prolfqua"`, `"DESeq2"`, `"limma"`, `"SAINTexpress"`, … Shown with the contrast where one is chosen, as `<test> vs <reference> (<model>)`, when `contrast_formula` isn't `<test>_vs_<reference>`. For proteomics and metabolomics, `"DESeq2"` is read as unknown: Writers before 2026-12 wrote it for every table. |
 | `assay_used` | MAY | Which layer the test ran on (informational). |
+| `thresholds` | MAY | `{fdr, log2fc}`, either optional: The cut-offs at which features count as up or down for this contrast's pathway selections. Default `fdr` 0.05, `log2fc` 0. |
 
 ```yaml
 de:
@@ -540,3 +542,4 @@ The app never rebuilds the mirror.
 | 2026-11-27 | 1.0 | Format unchanged; older files read as before. Optional SummarizedExperiment mirror, `uns["se"]` (section 11). When a DE table is the rowData itself, its statistic columns are no longer copied into `var`. The reference writer compresses datasets with gzip. |
 | 2026-11-26 | 1.0 | Format unchanged; older files read as before. Optional `enrichment_filter.fdr` (significance thresholds without a cut). The reference writer stores every pathway term by default, keeps the case of factor names (`factor_Condition`), strips SUSHI column tags from `obs`, and shows a SUSHI `A--over--B` contrast as `A_vs_B`. |
 | 2026-11-23 | 1.0 | Additive: `omics_type = "metabolomics"` with `feature_id_kind = "feature"` (metabolomics profile, §6b); files written before are unaffected. |
+| 2026-12-02 | 1.0 | Additive; older files read as before. §7.3: `contrast_formula` may be any text, so one file can hold several methods for the same groups; optional `reference_groups` (pooled SAINT controls) and `thresholds`. `model` is shown with the contrast; a `"DESeq2"` on a proteomics or metabolomics table reads as unknown. The reference writer takes `contrasts =`. |

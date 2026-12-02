@@ -129,6 +129,11 @@
   # direction. Resolved per-contrast as default (+) per-contrast override.
   de_map <- ((uns$exploreDE %||% list())$mapping %||% list())$de %||% list()
   de_default <- de_map$default %||% list()
+  # Files written before the writer took `contrasts` recorded "DESeq2" for
+  # every table, whatever the method. DESeq2 never makes a proteomics or
+  # metabolomics table, so there that value says nothing: The method is
+  # unknown (NA) unless the file names another.
+  intensities <- (uns[["omics_type"]] %||% "") %in% c("proteomics", "metabolomics")
   cm <- list()
   slot_map <- list()
   # [[ ]], not $: Without a `de` key, uns$de partial-matches uns$design.
@@ -136,7 +141,18 @@
   for (slot in names(de_meta)) {
     d <- de_meta[[slot]]
     test <- d$test_group %||% NA_character_
-    ref <- d$reference_group %||% NA_character_
+    # SAINT against pooled controls: Several reference_groups, no single
+    # reference_group (as the SummarizedExperiment route has it).
+    # [[ ]]: $reference_group would partial-match reference_groups.
+    refs <- as.character(d[["reference_groups"]] %||% d[["reference_group"]] %||% NA_character_)
+    ref <- d[["reference_group"]] %||% (if (length(refs) == 1L) refs else NA_character_)
+    model <- d$model %||% (if (intensities) NA_character_ else "DESeq2")
+    if (intensities && identical(model, "DESeq2")) {
+      model <- NA_character_
+    }
+    # Each contrast's own thresholds (writer `contrasts`), else today's.
+    th <- d$thresholds %||% list()
+    th <- lapply(th[intersect(names(th), c("fdr", "log2fc"))], function(v) as.numeric(v)[[1]])
     # Prefer the caller's original contrast name (contrast_formula) so the
     # key matches what they typed; else rebuild an identifier from groups.
     key <- d$contrast_formula %||%
@@ -145,9 +161,10 @@
     cm[[key]] <- list(
       test_group = test,
       reference_group = ref,
+      reference_groups = refs,
       factor_name = grouping,
-      method = d$model %||% "DESeq2",
-      thresholds = list(fdr = 0.05, log2fc = 0, go_p = 0.01),
+      method = model,
+      thresholds = utils::modifyList(list(fdr = 0.05, log2fc = 0, go_p = 0.01), th),
       # Display-only extra score (e.g. SAINTexpress SaintScore): its column
       # label. NULL when the file declares none. (Older files may also carry
       # score_kind / fdr_kind tokens; nothing used them, so they are ignored.)

@@ -190,9 +190,6 @@ if (eds$omics_class() == "proteomics") {
     },
     {
       design <- selectedContrast()
-      designLevels <- selectedContrast() %>%
-        strsplit(split = "_vs_") %>%
-        .[[1]]
       output$DEGDesign <- renderText({
         design
       })

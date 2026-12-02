@@ -22,7 +22,7 @@ heatmapRatios <- reactiveValues(ratios = list())
 HEATMAP_RATIO_MAX <- 20L
 # The contrasts, offered on the Ratios heatmap next to the sample ratios as
 # their log2 fold changes (values: contrast names; names: their labels)
-contrastRatioChoices <- stats::setNames(eds$contrasts(), vapply(eds$contrasts(), eds$contrast_label, character(1)))
+contrastRatioChoices <- stats::setNames(eds$contrasts(), vapply(eds$contrasts(), eds$contrast_display, character(1)))
 
 observe({
   # Detect species for KEGG heatmap

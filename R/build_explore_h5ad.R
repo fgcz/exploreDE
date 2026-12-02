@@ -674,7 +674,174 @@
   ))
 }
 
-.assemble_de <- function(de, de_model, de_columns, per_contrast_map, fid, id2fid, obs, factor_prefixed) {
+# The levels of one obs factor, for messages.
+.factor_levels_txt <- function(obs, f) {
+  paste(unique(as.character(obs[[f]])), collapse = ", ")
+}
+
+# The obs factor of a `contrasts` entry: The one it names, else the one whose
+# levels hold all its groups.
+.contrast_entry_factor <- function(cn, e, groups, obs, factor_prefixed) {
+  if (is.null(e$factor)) {
+    for (f in factor_prefixed) {
+      if (all(groups %in% as.character(obs[[f]]))) {
+        return(f)
+      }
+    }
+    stop(sprintf(
+      "build_explore_h5ad: contrasts$%s: no factor in coldata has all of %s as levels",
+      cn,
+      paste0("'", groups, "'", collapse = ", ")
+    ))
+  }
+  f <- paste0("factor_", sub("^factor_", "", e$factor))
+  if (!is.character(e$factor) || length(e$factor) != 1L || !f %in% factor_prefixed) {
+    stop(sprintf(
+      "build_explore_h5ad: contrasts$%s: no factor '%s' in coldata (factors: %s)",
+      cn,
+      paste(e$factor, collapse = ", "),
+      paste(sub("^factor_", "", factor_prefixed), collapse = ", ")
+    ))
+  }
+  bad <- setdiff(groups, as.character(obs[[f]]))
+  if (length(bad)) {
+    stop(sprintf(
+      "build_explore_h5ad: contrasts$%s: '%s' is not a level of factor '%s' (levels: %s)",
+      cn,
+      bad[[1]],
+      sub("^factor_", "", f),
+      .factor_levels_txt(obs, f)
+    ))
+  }
+  f
+}
+
+# The thresholds of a `contrasts` entry: NULL, or list(fdr =, log2fc =) with
+# either left out.
+.contrast_entry_thresholds <- function(cn, th) {
+  if (is.null(th)) {
+    return(NULL)
+  }
+  one_number <- function(v) is.numeric(v) && length(v) == 1L && !is.na(v) && v >= 0
+  nm <- names(th) %||% rep("", length(th))
+  ok <- is.list(th) && length(th) && all(nm %in% c("fdr", "log2fc"))
+  if (!isTRUE(ok) || !all(vapply(th, one_number, logical(1)))) {
+    stop(sprintf(
+      "build_explore_h5ad: contrasts$%s$thresholds must be list(fdr = <number>, log2fc = <number>), either optional",
+      cn
+    ))
+  }
+  lapply(th, as.numeric)
+}
+
+# Checks the `contrasts` argument against `de` and the factors, and returns
+# each entry as list(factor_used, test, reference, model, thresholds).
+# nolint start: cyclocomp_linter. One check per field, each with its message.
+.check_contrasts <- function(contrasts, de, obs, factor_prefixed) {
+  if (is.null(contrasts)) {
+    return(list())
+  }
+  if (!is.list(contrasts) || is.null(names(contrasts)) || any(!nzchar(names(contrasts)))) {
+    stop("build_explore_h5ad: `contrasts` must be a list named by the contrasts of `de`")
+  }
+  if (anyDuplicated(names(contrasts))) {
+    stop("build_explore_h5ad: `contrasts` names a contrast twice")
+  }
+  unknown <- setdiff(names(contrasts), names(de))
+  if (length(unknown)) {
+    stop(sprintf("build_explore_h5ad: contrasts: no DE table named '%s' in `de`", unknown[[1]]))
+  }
+  out <- list()
+  for (cn in names(contrasts)) {
+    e <- contrasts[[cn]]
+    bad_keys <- setdiff(names(e), c("factor", "test", "reference", "model", "thresholds"))
+    if (!is.list(e) || length(bad_keys)) {
+      stop(sprintf(
+        "build_explore_h5ad: contrasts$%s must be list(factor, test, reference, model, thresholds)%s",
+        cn,
+        if (length(bad_keys)) sprintf("; unknown: %s", paste(bad_keys, collapse = ", ")) else ""
+      ))
+    }
+    if (!is.character(e$test) || length(e$test) != 1L || is.na(e$test) || !nzchar(e$test)) {
+      stop(sprintf("build_explore_h5ad: contrasts$%s$test must be one group", cn))
+    }
+    if (!is.character(e$reference) || !length(e$reference) || anyNA(e$reference) || any(!nzchar(e$reference))) {
+      stop(sprintf("build_explore_h5ad: contrasts$%s$reference must be one group, or several pooled controls", cn))
+    }
+    ref <- unique(e$reference)
+    if (e$test %in% ref) {
+      stop(sprintf("build_explore_h5ad: contrasts$%s: '%s' is both test and reference", cn, e$test))
+    }
+    if (!is.null(e$model) && (!is.character(e$model) || length(e$model) != 1L || is.na(e$model) || !nzchar(e$model))) {
+      stop(sprintf("build_explore_h5ad: contrasts$%s$model must be one name, e.g. \"limma\"", cn))
+    }
+    out[[cn]] <- list(
+      factor_used = .contrast_entry_factor(cn, e, c(e$test, ref), obs, factor_prefixed),
+      test = e$test,
+      reference = ref,
+      model = e$model,
+      thresholds = .contrast_entry_thresholds(cn, e$thresholds)
+    )
+  }
+  out
+}
+# nolint end
+
+# The uns$de entry of one contrast. Stated in `contrasts` (`spec`): Its groups,
+# factor, model, and thresholds as given, the name free text. Otherwise split
+# from the name, as "<test>_vs_<reference>" or "<test>--over--<reference>".
+.contrast_uns_meta <- function(cn, spec, model, obs, factor_prefixed) {
+  if (!is.null(spec)) {
+    meta <- list(factor_used = spec$factor_used, test_group = spec$test)
+    # Several references are SAINT's pooled controls: No single reference_group
+    # (spec section 7.3), the levels in reference_groups.
+    if (length(spec$reference) == 1L) {
+      meta$reference_group <- spec$reference
+    } else {
+      meta$reference_groups <- spec$reference
+    }
+    meta$contrast_formula <- cn
+    model <- spec$model %||% model
+  } else {
+    grp <- strsplit(cn, "_vs_|--over--")[[1]]
+    meta <- list(
+      factor_used = .contrast_factor(cn, grp, obs, factor_prefixed),
+      test_group = grp[1],
+      reference_group = grp[2],
+      # A SUSHI "<test>--over--<reference>" is shown as the SUSHI
+      # SummarizedExperiment route names it, "<test>_vs_<reference>", so a
+      # saved session or a Multi DE name is the same from either file.
+      contrast_formula = if (grepl("--over--", cn, fixed = TRUE) && length(grp) == 2L) {
+        paste0(eds_safe(grp[1]), "_vs_", eds_safe(grp[2]))
+      } else {
+        cn
+      }
+    )
+  }
+  # model and assay_used are informational (spec 7.3, SHOULD / MAY): write
+  # them only when known, rather than "DESeq2" / "counts" for every table.
+  if (!is.null(model) && !is.na(model)) {
+    meta$model <- model
+    if (identical(model, "DESeq2")) meta$assay_used <- "counts"
+  }
+  if (!is.null(spec$thresholds)) {
+    meta$thresholds <- spec$thresholds
+  }
+  meta
+}
+
+.assemble_de <- function(
+  de,
+  de_model,
+  de_columns,
+  per_contrast_map,
+  fid,
+  id2fid,
+  obs,
+  factor_prefixed,
+  contrasts = NULL
+) {
+  specs <- .check_contrasts(contrasts, de, obs, factor_prefixed)
   varm <- list()
   uns_de <- list()
   de_slot <- list()
@@ -696,27 +863,7 @@
     slot <- gsub("[^a-z0-9]+", "_", tolower(cn))
     de_slot[[cn]] <- slot
     varm[[paste0("de_", slot)]] <- one$table
-    grp <- strsplit(cn, "_vs_|--over--")[[1]]
-    meta <- list(
-      factor_used = .contrast_factor(cn, grp, obs, factor_prefixed),
-      test_group = grp[1],
-      reference_group = grp[2],
-      # A SUSHI "<test>--over--<reference>" is shown as the SUSHI
-      # SummarizedExperiment route names it, "<test>_vs_<reference>", so a
-      # saved session or a Multi DE name is the same from either file.
-      contrast_formula = if (grepl("--over--", cn, fixed = TRUE) && length(grp) == 2L) {
-        paste0(eds_safe(grp[1]), "_vs_", eds_safe(grp[2]))
-      } else {
-        cn
-      }
-    )
-    # model and assay_used are informational (spec 7.3, SHOULD / MAY): write
-    # them only when known, rather than "DESeq2" / "counts" for every table.
-    if (identical(de_model[[cn]], "DESeq2")) {
-      meta$model <- "DESeq2"
-      meta$assay_used <- "counts"
-    }
-    uns_de[[slot]] <- meta
+    uns_de[[slot]] <- .contrast_uns_meta(cn, specs[[cn]], de_model[[cn]], obs, factor_prefixed)
   }
   list(varm = varm, uns_de = uns_de, de_slot = de_slot, score_src = score_src)
 }
@@ -925,7 +1072,8 @@
   feature_id = NULL,
   rowdata_columns = NULL,
   organism = NA_character_,
-  ref_build = NA_character_
+  ref_build = NA_character_,
+  contrasts = NULL
 ) {
   omics_type <- .omics_type_of(omics)
   cnt <- .assemble_counts(counts, coldata, omics_type)
@@ -939,7 +1087,17 @@
   var <- .assemble_var(f$fid, f$gid, f$sym, f$rd, f$sym_col, f$id_col)
   layers <- .assemble_layers(cnt$counts, base_ids, cnt$sample_ids, f$fid)
 
-  de_parts <- .assemble_de(de, de_model, de_columns, per_contrast_map, f$fid, id2fid, obs, factor_prefixed)
+  de_parts <- .assemble_de(
+    de,
+    de_model,
+    de_columns,
+    per_contrast_map,
+    f$fid,
+    id2fid,
+    obs,
+    factor_prefixed,
+    contrasts
+  )
   map_de <- .assemble_de_mapping(de, de_columns, per_contrast_map, de_parts$de_slot, de_parts$score_src)
   map_feature <- .assemble_feature_mapping(rowdata_columns, f$id_col, f$sym_col)
   enr <- .assemble_pathways(pathways, de, de_parts$de_slot, enrichment_padj_max)
@@ -1052,7 +1210,22 @@
 #'   dictionary (`inst/dictionaries/column_patterns.json`), overridable with
 #'   `de_columns`. An optional extra score column (e.g. SAINTexpress's
 #'   `SaintScore`) is picked up by the dictionary alone and shown for display
-#'   under its own column name.
+#'   under its own column name. To name contrasts freely, e.g. several methods
+#'   for one pair of groups, state their groups in `contrasts`.
+#' @param contrasts Optional: What each contrast of `de` compares, so that its
+#'   name can be anything (e.g. `WT_vs_KO_limma` and `WT_vs_KO_SAINT`, two
+#'   methods for the same groups). A list keyed by contrast name, each entry
+#'   `list(factor = , test = , reference = , model = , thresholds = )`:
+#'   `test` and `reference` are levels of the `coldata` column `factor` (left
+#'   out, the factor holding both is used); `reference` may list several
+#'   levels, the pooled controls of SAINTexpress. `model` (optional) names the
+#'   method, shown with the contrast in the app, e.g. `"limma"` or
+#'   `"SAINTexpress"`. `thresholds` (optional) is `list(fdr = , log2fc = )`:
+#'   The cut-offs at which this contrast's features count as up or down for
+#'   pathway analysis (default FDR 0.05, |log2FC| 0). Contrasts not listed
+#'   must be named `<test>_vs_<reference>`, as without `contrasts`. Contrast
+#'   names are stored lower-cased, with every run of other characters than
+#'   letters and numbers turned into `_`, so they must stay distinct after that.
 #' @param de_columns Optional DE column overrides:
 #'   `list(effect_log2fc = "<col>", score_pvalue = "<col>", score_fdr = "<col>")`,
 #'   applied to all contrasts, or a named list of such lists keyed by contrast.
@@ -1146,7 +1319,8 @@ build_explore_h5ad <- function(
   organism = NA_character_,
   ref_build = NA_character_,
   mirror = NULL,
-  compression = c("gzip", "none")
+  compression = c("gzip", "none"),
+  contrasts = NULL
 ) {
   if (missing(omics)) {
     stop("build_explore_h5ad: `omics` is required (rnaseq / proteomics / metabolomics / crispr)")
@@ -1196,7 +1370,8 @@ build_explore_h5ad <- function(
     enrichment_fdr = enrichment_fdr,
     factors = factors,
     organism = organism,
-    ref_build = ref_build
+    ref_build = ref_build,
+    contrasts = contrasts
   )
   if (!is.null(mirror)) {
     parts <- .mirror_add(parts, mirror)

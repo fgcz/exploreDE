@@ -180,6 +180,18 @@ ExploreDataset <- R6::R6Class(
       stopifnot(contrast %in% self$contrasts())
       contrast
     },
+    # What a contrast picker shows: "<test> vs <reference> (<method>)" when the
+    # name doesn't already say "<test>_vs_<reference>" (several methods for one
+    # pair of groups, named freely), else the name. Titles and file names keep
+    # contrast_label().
+    #' @description Name of a contrast as shown where one is chosen: `"<test> vs <reference> (<method>)"` when
+    #'   the contrast name is not `<test>_vs_<reference>` and its method is known, unless another contrast would
+    #'   read the same; otherwise the contrast name. Errors on an unknown contrast.
+    #' @param contrast Contrast name, one of `contrasts()`.
+    contrast_display = function(contrast) {
+      stopifnot(contrast %in% self$contrasts())
+      eds_contrast_display(private$.config$contrast_meta)[[contrast]]
+    },
 
     # Extra DE columns to surface for display only (beyond log2Ratio/pValue/fdr)
     # — e.g. SAINTexpress's SaintScore. Default none; backends declaring a

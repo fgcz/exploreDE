@@ -21,7 +21,8 @@ build_explore_h5ad(
   organism = NA_character_,
   ref_build = NA_character_,
   mirror = NULL,
-  compression = c("gzip", "none")
+  compression = c("gzip", "none"),
+  contrasts = NULL
 )
 }
 \arguments{
@@ -51,7 +52,8 @@ factor (an error otherwise). Columns are recognised by the column
 dictionary (\code{inst/dictionaries/column_patterns.json}), overridable with
 \code{de_columns}. An optional extra score column (e.g. SAINTexpress's
 \code{SaintScore}) is picked up by the dictionary alone and shown for display
-under its own column name.}
+under its own column name. To name contrasts freely, e.g. several methods
+for one pair of groups, state their groups in \code{contrasts}.}
 
 \item{de_columns}{Optional DE column overrides:
 \code{list(effect_log2fc = "<col>", score_pvalue = "<col>", score_fdr = "<col>")},
@@ -100,6 +102,21 @@ are not stored twice. SUSHI passes its twoGroups \code{deResult}.}
 
 \item{compression}{HDF5 compression of the datasets: \code{"gzip"} (default;
 readable by every HDF5 reader, Python \code{anndata} included) or \code{"none"}.}
+
+\item{contrasts}{Optional: What each contrast of \code{de} compares, so that its
+name can be anything (e.g. \code{WT_vs_KO_limma} and \code{WT_vs_KO_SAINT}, two
+methods for the same groups). A list keyed by contrast name, each entry
+\code{list(factor = , test = , reference = , model = , thresholds = )}:
+\code{test} and \code{reference} are levels of the \code{coldata} column \code{factor} (left
+out, the factor holding both is used); \code{reference} may list several
+levels, the pooled controls of SAINTexpress. \code{model} (optional) names the
+method, shown with the contrast in the app, e.g. \code{"limma"} or
+\code{"SAINTexpress"}. \code{thresholds} (optional) is \code{list(fdr = , log2fc = )}:
+The cut-offs at which this contrast's features count as up or down for
+pathway analysis (default FDR 0.05, |log2FC| 0). Contrasts not listed
+must be named \verb{<test>_vs_<reference>}, as without \code{contrasts}. Contrast
+names are stored lower-cased, with every run of other characters than
+letters and numbers turned into \verb{_}, so they must stay distinct after that.}
 }
 \value{
 The output path, invisibly.

@@ -92,7 +92,8 @@ base::lapply(names(contrast_selector_ids), function(tab) {
     selectizeInput(
       inputId = id,
       label = "Select contrast to view",
-      choices = cs,
+      # Values stay the contrast names; the labels add the method (contrast_display()).
+      choices = stats::setNames(cs, vapply(cs, eds$contrast_display, character(1))),
       selected = isolate(selectedContrast()),
       multiple = FALSE
     )

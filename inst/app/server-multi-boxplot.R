@@ -376,7 +376,12 @@ multiBoxplotCountsReactive <- eventReactive(
           ""
         }
 
-        if (grepl("--over--", designStr)) {
+        # The groups as the dataset states them (legacy_multi_contrast_from_eds),
+        # not split from a name that can be free text ("WT_vs_KO_SAINT").
+        if (length(res$designLevels) == 2L) {
+          group1 <- res$designLevels[[1]]
+          group2 <- res$designLevels[[2]]
+        } else if (grepl("--over--", designStr)) {
           parts <- strsplit(designStr, "--over--")[[1]]
           group1 <- parts[1]
           group2 <- parts[2]
