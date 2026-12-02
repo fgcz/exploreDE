@@ -249,6 +249,19 @@ session_ldap <- function() {
   .ldap_cache
 }
 
+# Where multi-DE datasets may come from (as for ?data=). Every link, typed,
+# ticked, or an extra ?data= value, goes through multi_resolve_dataset()
+# (R/utils_multi_de.R) and then the same project check as ?data=: Course data
+# needs none, gStore projects need the user's LDAP role or project membership.
+MULTI_COURSE_ROOT <- "/srv/GT/analysis/course_sushi/public/gstore/projects"
+MULTI_DATA_ROOTS <- c("/srv/gstore/projects", MULTI_COURSE_ROOT)
+multi_access_ok <- function(resolved) {
+  if (identical(resolved$root, MULTI_COURSE_ROOT)) {
+    return(TRUE)
+  }
+  ldap_allows_project(session_ldap(), resolved$project)
+}
+
 # A proteomics result on pStore: an .rds, or a prolfquapp DEA AnnData.
 read_pstore_se <- function(dataDir) {
   if (grepl("\\.h5ad$", dataDir, ignore.case = TRUE)) {
@@ -523,14 +536,33 @@ multi_notify_failed <- function(records, what) {
   }
 }
 
+# Append Multi DE records after the ones already there. When Multi DE is
+# empty, the loaded dataset's own contrasts join first, under their own names.
+# A record name is an input id too, so names are made unique.
+multi_append_records <- function(records) {
+  current <- isolate(multiDeReactive$results)
+  main <- isolate(edsState())$.eds
+  if (!length(current) && main$has_de()) {
+    own <- multi_records_from_dataset(main)
+    multi_notify_failed(own, "the loaded dataset")
+    current <- c(current, own)
+  }
+  results <- c(current, records)
+  names(results) <- make.unique(names(results), sep = "_")
+  multiDeReactive$results <- results
+  multiDeReactive$menuUpdateTrigger <- isolate(multiDeReactive$menuUpdateTrigger) + 1
+}
+
 # Files added for Multi DE: the landing page's extra files, the Data Selection
-# tab's upload, or the extra paths of exploreDE(c(...)). The contrasts of each
-# become Multi DE records named "<file>_<contrast>", the file's label being
-# unique among the files still in Multi DE. When Multi DE is empty, the loaded
-# dataset's own contrasts join first, under their own names. `files` is a
-# fileInput value (columns name, datapath). Returns list(contrasts, files):
-# how many were added; every file or contrast that could not be used is
-# reported.
+# tab's upload, the extra paths of exploreDE(c(...)), or .h5ad files on gStore
+# (multi_add_links()). The contrasts of each become Multi DE records named
+# "<file>_<contrast>", the file's label being unique among the files still in
+# Multi DE (multi_append_records() puts the loaded dataset's own contrasts
+# first). `files` is a fileInput value (columns name, datapath); files from
+# gStore also carry `link` (the root-relative link saved sessions restore
+# them from) and may carry `label` (a name to label them by instead of the
+# file name). Returns list(contrasts, files): how many were added; every file
+# or contrast that could not be used is reported.
 multi_add_uploads <- function(files) {
   none <- list(contrasts = 0L, files = 0L)
   main <- isolate(edsState())$.eds
@@ -543,6 +575,9 @@ multi_add_uploads <- function(files) {
   n_files <- 0L
   for (i in seq_len(nrow(files))) {
     name <- files$name[i]
+    link <- files[["link"]][i] # NULL for an upload
+    given <- files[["label"]][i]
+    named <- if (!is.null(given) && nzchar(given)) paste0(given, ".h5ad") else name
     res <- read_h5ad_upload(files$datapath[i])
     if (!isTRUE(res$ok)) {
       showNotification(paste0("Could not load ", name, ": ", res$msg), type = "error", duration = 10)
@@ -572,8 +607,8 @@ multi_add_uploads <- function(files) {
       )
       next
     }
-    label <- multi_upload_label(name, labels)
-    recs <- multi_records_from_dataset(eds, label)
+    label <- multi_upload_label(named, labels)
+    recs <- multi_records_from_dataset(eds, label, link = link)
     multi_notify_failed(recs, name)
     if (!length(recs)) {
       next
@@ -585,23 +620,100 @@ multi_add_uploads <- function(files) {
   if (!length(records)) {
     return(none)
   }
-  if (!length(current) && main$has_de()) {
-    own <- multi_records_from_dataset(main)
-    multi_notify_failed(own, "the loaded dataset")
-    current <- c(current, own)
-  }
-  # A record name is an input id too, so it must be unique among the datasets.
-  results <- c(current, records)
-  names(results) <- make.unique(names(results), sep = "_")
-  multiDeReactive$results <- results
-  multiDeReactive$menuUpdateTrigger <- isolate(multiDeReactive$menuUpdateTrigger) + 1
+  multi_append_records(records)
   list(contrasts = length(records), files = n_files)
 }
 
+# Datasets added for Multi DE by gStore link: the extra ?data= values, and the
+# paths or links typed into Data Selection. Each link passes
+# multi_resolve_dataset() and the project check (multi_access_ok()). An .h5ad
+# file is then loaded exactly as an upload is (h5ad_uploads_only(),
+# multi_add_uploads()), with its link recorded for saved sessions; a SUSHI
+# result directory as the project browser loads one (RNA-seq only).
+# `labels` (optional, one per link) name the datasets instead of the file or
+# folder name. Links are added in the order given. Returns list(contrasts,
+# files): how many contrasts were added, from how many links.
+multi_add_links <- function(links, labels = NULL) {
+  added <- list(contrasts = 0L, files = 0L)
+  main <- isolate(edsState())$.eds
+  if (is.null(main)) {
+    return(added)
+  }
+  for (i in seq_along(links)) {
+    res <- multi_add_link(links[[i]], if (length(labels) >= i) labels[[i]], main)
+    added$contrasts <- added$contrasts + res$contrasts
+    added$files <- added$files + res$files
+  }
+  added
+}
+
+# One link for multi_add_links().
+multi_add_link <- function(link, label, main) {
+  none <- list(contrasts = 0L, files = 0L)
+  fail <- function(msg) {
+    showNotification(msg, type = "error", duration = 10)
+    none
+  }
+  resolved <- multi_resolve_dataset(link, MULTI_DATA_ROOTS)
+  if (is.null(resolved)) {
+    return(fail(paste0(
+      "Could not find ",
+      link,
+      ". Only exploreDE .h5ad files and SUSHI result folders on gStore ",
+      "can be added by path or link."
+    )))
+  }
+  if (!multi_access_ok(resolved)) {
+    return(fail(paste0("You do not have access to project ", resolved$project, " (", link, ").")))
+  }
+  if (identical(resolved$kind, "h5ad")) {
+    files <- h5ad_uploads_only(data.frame(
+      name = basename(resolved$path),
+      datapath = resolved$path,
+      link = resolved$link,
+      label = if (is.null(label)) "" else label,
+      stringsAsFactors = FALSE
+    ))
+    return(multi_add_uploads(files))
+  }
+  # A SUSHI result folder: RNA-seq, so it compares with genomics data only.
+  if (!identical(multi_de_kind(main), "genomics")) {
+    return(fail(paste0(
+      link,
+      " is a SUSHI RNA-seq result, so it cannot be compared with the loaded ",
+      multi_de_kind(main),
+      " dataset."
+    )))
+  }
+  rec <- tryCatch(multi_load_de_result(resolved$path), error = function(e) e)
+  if (inherits(rec, "error") || is.null(rec)) {
+    return(fail(paste0(
+      "Could not load ",
+      link,
+      if (inherits(rec, "error")) paste0(": ", conditionMessage(rec)) else ": It holds no DE result."
+    )))
+  }
+  rec$source <- list(kind = "link", link = resolved$link) # for saved sessions
+  name <- if (!is.null(label) && nzchar(label)) label else basename(dirname(resolved$path))
+  multi_append_records(stats::setNames(list(rec), name))
+  list(contrasts = 1L, files = 1L)
+}
+
 # ---- Boot: resolve + load a ?data= URL eagerly (unchanged UX for SUSHI) ------
-queryList <- parseQueryString(isolate(session$clientData$url_search))
-dataUrl <- if (is.list(queryList)) queryList$data else NULL
-message(format(Sys.time(), "%Y-%m-%d--%H-%M-%S"), " app:exploreDE; ", "username:", username, "; ", "dataUrl:", dataUrl)
+# ?data= may name several datasets (?data=a&data=b, or ?data=a,b;
+# url_data_values()): The first opens as before, the others join Multi DE
+# through multi_add_links(), as files added in Data Selection do.
+dataUrls <- url_data_values(isolate(session$clientData$url_search))
+dataUrl <- if (length(dataUrls)) dataUrls[[1]] else NULL
+message(
+  format(Sys.time(), "%Y-%m-%d--%H-%M-%S"),
+  " app:exploreDE; ",
+  "username:",
+  username,
+  "; ",
+  "dataUrl:",
+  paste(dataUrls, collapse = " + ")
+)
 
 if (!is.null(dataUrl)) {
   # `dataType` at module scope for the telemetry-app-name check in app.R.
@@ -610,6 +722,14 @@ if (!is.null(dataUrl)) {
   url_eds <- isolate(edsState())$.eds
   if (!is.null(url_eds) && identical(url_eds$data_type(), "metabolomics")) {
     dataType <- "metabolomics"
+  }
+  if (length(dataUrls) > 1L && !is.null(url_eds)) {
+    tryCatch(
+      multi_add_links(dataUrls[-1]),
+      error = function(e) {
+        showNotification(paste("Could not add the other datasets to Multi DE:", conditionMessage(e)), type = "error")
+      }
+    )
   }
 } else if (!is.null(getOption("exploreDE.file"))) {
   # Launched locally as exploreDE(file = ...): the first file that loads opens,

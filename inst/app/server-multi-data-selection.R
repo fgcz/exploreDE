@@ -1,18 +1,9 @@
 # Server logic for Multi DE Data Selection
 # Note: multiProjectInfo is defined in app.R
 
-# Where multi-DE datasets may come from (as for ?data=). Every link, typed or
-# ticked, goes through multi_resolve_dataset() (R/utils_multi_de.R) and then
-# the same project check as ?data=: Course data needs none, gStore projects
-# need the user's LDAP role or project membership.
-MULTI_COURSE_ROOT <- "/srv/GT/analysis/course_sushi/public/gstore/projects"
-MULTI_DATA_ROOTS <- c("/srv/gstore/projects", MULTI_COURSE_ROOT)
-multi_access_ok <- function(resolved) {
-  if (identical(resolved$root, MULTI_COURSE_ROOT)) {
-    return(TRUE)
-  }
-  ldap_allows_project(session_ldap(), resolved$project)
-}
+# Where multi-DE datasets may come from (MULTI_DATA_ROOTS) and who may read
+# them (multi_access_ok()) are defined in server-initInputData.R, because the
+# extra ?data= datasets are added before this module is sourced.
 
 # The "Upload files" panel: more .h5ad files, whose contrasts join Multi DE
 # (multi_add_uploads() in server-initInputData.R).
@@ -35,19 +26,45 @@ multi_upload_panel <- function(note = NULL) {
   )
 }
 
+# The "Add from gStore" input: .h5ad files on gStore, by path or link, loaded
+# as uploads are (multi_add_links() in server-initInputData.R). Shown only
+# where gStore is mounted (the server), since nothing else can resolve.
+multi_link_panel <- function() {
+  if (!any(dir.exists(MULTI_DATA_ROOTS))) {
+    return(NULL)
+  }
+  tagList(
+    tags$hr(),
+    helpText(
+      "Or add exploreDE .h5ad files on gStore, one per line: the path from the project on",
+      "(p12345/o67890_exploreDE/file.h5ad), or the file's fgcz-sushi or fgcz-gstore link. You need",
+      "access to the project, as for ?data= links."
+    ),
+    textAreaInput(
+      inputId = "multiLinkH5ad",
+      label = NULL,
+      width = "85%",
+      rows = 3,
+      placeholder = "p12345/o67890_exploreDE/file.h5ad"
+    ),
+    actionButton(inputId = "multiLinkH5adAdd", label = "Add files from gStore", icon = icon("link"))
+  )
+}
+
 output$multiDataSelectionBoxUI <- renderUI({
   .eds <- inputDataReactive()$.eds
   # Proteomics data, and an uploaded .h5ad / Parquet directory, are
   # self-contained datasets whose contrasts are auto-loaded below (section 4).
-  # The SUSHI project-browser / URL-import box is meaningless for them; only
-  # uploaded files can add contrasts.
+  # The SUSHI project-browser / URL-import box is meaningless for them; more
+  # contrasts come from uploaded files or .h5ad files on gStore.
   if (!is.null(.eds) && (.eds$omics_class() == "proteomics" || .eds$backend_kind() != "se")) {
     return(box(
       title = "Data Selection",
       width = NULL,
       solidHeader = TRUE,
       status = "success",
-      multi_upload_panel(uiOutput("multiUploadNoteUI"))
+      multi_upload_panel(uiOutput("multiUploadNoteUI")),
+      multi_link_panel()
     ))
   }
 
@@ -168,6 +185,50 @@ observeEvent(input$multiUploadH5ad, {
       added <- multi_add_uploads(files)
       waiter$hide()
       if (added$contrasts > 0) {
+        showNotification(
+          sprintf(
+            "Added %d contrast%s from %d file%s.",
+            added$contrasts,
+            if (added$contrasts == 1) "" else "s",
+            added$files,
+            if (added$files == 1) "" else "s"
+          ),
+          type = "message"
+        )
+        shinyjs::delay(100, {
+          if (!is.null(currentTab)) {
+            updateTabItems(session, "tabs", selected = currentTab)
+          }
+        })
+      }
+    },
+    error = function(e) {
+      waiter$hide()
+      showNotification(paste("Error loading the files:", e$message), type = "error")
+    }
+  )
+})
+
+# Files added through the "Add from gStore" input: one path or link per line
+# (commas also separate).
+observeEvent(input$multiLinkH5adAdd, {
+  links <- trimws(strsplit(input$multiLinkH5ad %||% "", "[\n,]")[[1]])
+  links <- links[nzchar(links)]
+  req(length(links) > 0)
+  waiter <- Waiter$new(
+    id = "multiDataSelectionBoxUI",
+    html = spin_fading_circles(),
+    color = "#2d7a3e",
+    fadeout = TRUE
+  )
+  waiter$show()
+  currentTab <- isolate(input$tabs)
+  tryCatch(
+    {
+      added <- multi_add_links(links)
+      waiter$hide()
+      if (added$contrasts > 0) {
+        updateTextAreaInput(session, "multiLinkH5ad", value = "")
         showNotification(
           sprintf(
             "Added %d contrast%s from %d file%s.",
@@ -547,6 +608,12 @@ observeEvent(input$multiImportButton, {
         showNotification(paste("You do not have access to the project of", name), type = "error")
         next
       }
+      # An exploreDE .h5ad on gStore: All its contrasts, loaded as an upload
+      # is, named <name>_<contrast>.
+      if (identical(resolved$kind, "h5ad")) {
+        multi_add_links(link, labels = name)
+        next
+      }
       formatted <- multi_load_de_result(resolved$path)
       if (is.null(formatted)) {
         showNotification(paste("Could not find data for:", name), type = "warning")
@@ -580,7 +647,8 @@ output$multiSelectedDatasetsTable <- DT::renderDataTable({
     DT::datatable(
       selection = "multiple",
       editable = FALSE, # Disable inline editing - use text inputs below instead
-      options = list(dom = "t")
+      # Every dataset, not the first 10: dom = "t" has no pager to reach the rest.
+      options = list(dom = "t", paging = FALSE)
     )
 })
 

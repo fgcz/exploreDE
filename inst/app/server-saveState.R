@@ -190,9 +190,11 @@ observeEvent(
 )
 
 # Rebuild multiDeReactive$results from a saved session's dataset list. Link
-# datasets are re-read from gStore; contrast datasets are taken from the ones
-# the loaded dataset already put in Multi DE; upload datasets from the files
-# added again before the restore (the files themselves are never saved).
+# datasets (SUSHI result folders, and contrasts of .h5ad files on gStore) are
+# re-read from gStore through multi_restore_link(); contrast datasets are
+# taken from the ones the loaded dataset already put in Multi DE; upload
+# datasets from the files added again before the restore (the files themselves
+# are never saved).
 # Returns a note for the status message ("" when the session has no Multi DE
 # datasets).
 restore_multi_datasets <- function(datasets) {
@@ -205,6 +207,15 @@ restore_multi_datasets <- function(datasets) {
   own <- if (any(vapply(datasets, function(d) identical(d[["source"]], "contrast"), logical(1)))) {
     multi_records_from_dataset(isolate(edsState())$.eds)
   }
+  # An .h5ad on gStore is read and checked as an upload is.
+  read_h5ad <- function(path) {
+    r <- read_h5ad_upload(path)
+    if (!isTRUE(r$ok)) {
+      stop(r$msg)
+    }
+    r$eds
+  }
+  h5ad_cache <- new.env() # one read per file, however many of its contrasts
   # withProgress evaluates in the caller's frame, so results come back as its value.
   res <- withProgress(message = "Restoring Multi DE datasets", value = 0, {
     out <- list()
@@ -215,16 +226,15 @@ restore_multi_datasets <- function(datasets) {
       incProgress(1 / length(datasets), detail = d[["name"]])
       obj <- NULL
       if (identical(d[["source"]], "link")) {
-        resolved <- multi_resolve_dataset(d[["link"]], MULTI_DATA_ROOTS)
-        if (!is.null(resolved) && multi_access_ok(resolved)) {
-          # A file that exists but cannot be read is reported with its error;
-          # the other datasets are still restored.
-          obj <- tryCatch(multi_load_de_result(resolved$path), error = function(e) e)
-          if (inherits(obj, "error")) {
-            unreadable <- c(unreadable, paste0(d[["name"]], " (", conditionMessage(obj), ")"))
-            next
-          }
-          if (!is.null(obj)) obj$source <- list(kind = "link", link = resolved$link)
+        # A file that exists but cannot be read is reported with its error;
+        # the other datasets are still restored.
+        obj <- tryCatch(
+          multi_restore_link(d, MULTI_DATA_ROOTS, multi_access_ok, read_h5ad, h5ad_cache),
+          error = function(e) e
+        )
+        if (inherits(obj, "error")) {
+          unreadable <- c(unreadable, paste0(d[["name"]], " (", conditionMessage(obj), ")"))
+          next
         }
       } else if (identical(d[["source"]], "contrast")) {
         obj <- own[[d[["contrast"]]]]

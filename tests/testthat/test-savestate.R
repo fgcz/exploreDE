@@ -390,3 +390,123 @@ test_that("the sample-ratio widgets are not saved, since the ratios are not", {
   )
   expect_identical(names(save_state_filter_inputs(x)), "heatmapRatioTopN")
 })
+
+# -----------------------------------------------------------------------------
+# Multi DE datasets from .h5ad files on gStore (source "link" with a contrast)
+# -----------------------------------------------------------------------------
+
+# A proteomics .h5ad with two contrasts, as an AP-MS order's exploreDE files.
+write_toy_prot_h5ad <- function(out, seed) {
+  p <- make_toy_prot()
+  set.seed(seed)
+  n <- nrow(p$intensities)
+  de <- function() {
+    data.frame(
+      row.names = rownames(p$intensities),
+      log2FC = stats::rnorm(n),
+      pvalue = stats::runif(n),
+      FDR = stats::runif(n)
+    )
+  }
+  dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
+  build_explore_h5ad(
+    p$intensities,
+    out = out,
+    omics = "proteomics",
+    coldata = p$coldata,
+    rowdata = p$rowdata,
+    de = list(B_vs_A = de(), A_vs_B = de())
+  )
+  out
+}
+
+test_that("a link dataset keeps its contrast through save, JSON and reading back", {
+  results <- list(
+    sushi = list(source = list(kind = "link", link = "p1000/DESeq2_x/KO--over--WT")),
+    a_B_vs_A = list(source = list(kind = "link", link = "p1/o2/a.h5ad", file = "a", contrast = "B_vs_A"))
+  )
+  saved <- save_state_multi_datasets(results)
+  expect_identical(saved[[1]], list(name = "sushi", source = "link", link = "p1000/DESeq2_x/KO--over--WT"))
+  expect_identical(saved[[2]], list(name = "a_B_vs_A", source = "link", link = "p1/o2/a.h5ad", contrast = "B_vs_A"))
+  b <- state_bundle()
+  b$multi$datasets <- saved
+  r <- save_state_from_json(write_json_session(b))
+  expect_identical(r$multi$datasets, saved)
+})
+
+test_that("a session of linked .h5ad files restores the same Multi DE datasets, one read per file", {
+  testthat::skip_if_not_installed("anndataR")
+  root <- file.path(withr::local_tempdir(), "projects")
+  dir <- file.path(root, "p28247", "o43844_exploreDE")
+  write_toy_prot_h5ad(file.path(dir, "timsTOF_DIANN.h5ad"), seed = 1)
+  write_toy_prot_h5ad(file.path(dir, "Exploris_FragPipe.h5ad"), seed = 2)
+  allow <- function(resolved) TRUE
+
+  # As multi_add_links() builds them: Resolved, read, one record per contrast
+  results <- list()
+  for (f in c("timsTOF_DIANN.h5ad", "Exploris_FragPipe.h5ad")) {
+    resolved <- multi_resolve_dataset(paste0("p28247/o43844_exploreDE/", f), root)
+    expect_identical(resolved$kind, "h5ad")
+    eds <- new_explore_dataset(resolved$path)
+    results <- c(results, multi_records_from_dataset(eds, multi_upload_label(f), link = resolved$link))
+  }
+  expect_named(
+    results,
+    c("timsTOF_DIANN_A_vs_B", "timsTOF_DIANN_B_vs_A", "Exploris_FragPipe_A_vs_B", "Exploris_FragPipe_B_vs_A")
+  )
+  expect_identical(
+    results[[1]]$source,
+    list(
+      kind = "link",
+      link = "p28247/o43844_exploreDE/timsTOF_DIANN.h5ad",
+      file = "timsTOF_DIANN",
+      contrast = "A_vs_B"
+    )
+  )
+  # The user renames one and reorders them before saving
+  names(results)[1] <- "timsTOF A over B"
+  results <- results[c(3, 1, 4, 2)]
+
+  b <- state_bundle()
+  b$multi$datasets <- save_state_multi_datasets(results)
+  saved <- save_state_from_json(write_json_session(b))$multi$datasets
+  expect_identical(vapply(saved, `[[`, "", "name"), names(results))
+
+  counter <- new.env()
+  counter$reads <- 0L
+  read_h5ad <- function(path) {
+    counter$reads <- counter$reads + 1L
+    new_explore_dataset(path)
+  }
+  cache <- new.env()
+  restored <- list()
+  for (d in saved) {
+    restored[[d$name]] <- multi_restore_link(d, root, allow, read_h5ad, cache)
+  }
+  expect_identical(counter$reads, 2L)
+  expect_identical(names(restored), names(results))
+  for (nm in names(results)) {
+    expect_identical(restored[[nm]]$source, results[[nm]]$source, info = nm)
+    expect_identical(restored[[nm]]$seqAnno, results[[nm]]$seqAnno, info = nm)
+    expect_identical(restored[[nm]]$countList, results[[nm]]$countList, info = nm)
+  }
+
+  # A contrast no longer in the file, or a file that is gone, is not restored
+  gone <- list(name = "x", source = "link", link = "p28247/o43844_exploreDE/timsTOF_DIANN.h5ad", contrast = "C_vs_A")
+  expect_null(multi_restore_link(gone, root, allow, read_h5ad, cache))
+  expect_null(multi_restore_link(
+    list(name = "y", source = "link", link = "p28247/o43844_exploreDE/gone.h5ad", contrast = "B_vs_A"),
+    root,
+    allow,
+    read_h5ad
+  ))
+  # A file that cannot be read is reported with its error
+  bad <- file.path(dir, "broken.h5ad")
+  writeLines("not hdf5", bad)
+  expect_error(multi_restore_link(
+    list(name = "z", source = "link", link = "p28247/o43844_exploreDE/broken.h5ad", contrast = "B_vs_A"),
+    root,
+    allow,
+    read_h5ad
+  ))
+})

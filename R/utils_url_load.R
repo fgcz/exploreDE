@@ -95,3 +95,34 @@ url_load_fetch <- function(url, dest, max_bytes = 1000 * 1024^2, timeout = 600) 
   }
   invisible(dest)
 }
+
+#' The datasets a `?data=` query names
+#'
+#' `?data=` may name several datasets, as repeated parameters
+#' (`?data=a&data=b`), as one comma-separated value (`?data=a,b`), or both.
+#' The first opens in the tabs, the others join Multi DE. A value is split at
+#' commas only when every piece looks like a dataset on its own (a
+#' gStore-relative path `p<digits>/...`, an absolute path, or an `https://`
+#' link), so a single path or link holding a comma stays whole and a single
+#' `data=` reads exactly as before.
+#'
+#' @param search The query string, `session$clientData$url_search`.
+#' @return Character vector of datasets in the order given; empty when there
+#'   is no `data=`.
+#' @noRd
+url_data_values <- function(search) {
+  if (!is.character(search) || length(search) != 1L || is.na(search) || !nzchar(search)) {
+    return(character())
+  }
+  q <- shiny::parseQueryString(search)
+  vals <- unlist(q[names(q) == "data"], use.names = FALSE)
+  out <- unlist(
+    lapply(vals, function(v) {
+      pieces <- trimws(strsplit(v, ",", fixed = TRUE)[[1]])
+      pieces <- pieces[nzchar(pieces)]
+      if (length(pieces) > 1L && all(grepl("^(p[0-9]+/|/|https?://)", pieces))) pieces else v
+    }),
+    use.names = FALSE
+  )
+  out %||% character()
+}

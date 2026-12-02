@@ -97,7 +97,9 @@ Written only when Multi DE datasets are loaded.
     { "name": ["courseB"], "source": ["link"],
       "link": ["p1000/DESeq2_Treated--over--Control_2025-11-25--15-08-43/Treated--over--Control"] },
     { "name": ["courseA"], "source": ["link"],
-      "link": ["p1000/DESeq2_SDY--over--Control_2025-01-29--14-26-27/SDY--over--Control"] }
+      "link": ["p1000/DESeq2_SDY--over--Control_2025-01-29--14-26-27/SDY--over--Control"] },
+    { "name": ["run2_B_vs_A"], "source": ["link"],
+      "link": ["p1000/o2000_exploreDE/run2.h5ad"], "contrast": ["B_vs_A"] }
   ],
   "inputs": {
     "multiBoxplotNCol": [1],
@@ -111,7 +113,7 @@ display names (after any renaming):
 
 | `source` | Reference | Restored by |
 |---|---|---|
-| `link` | `link`: A result directory relative to a gStore root (`p<project>/<analysis>/<contrast>`) | Re-reading it through `multi_resolve_dataset()` and the same project check as the Data Selection tab |
+| `link` | `link`: A result directory relative to a gStore root (`p<project>/<analysis>/<contrast>`), or an exploreDE `.h5ad` file relative to a gStore root (`p<project>/.../<file>.h5ad`); for an `.h5ad`, also `contrast`: A contrast of that file | Re-reading it through `multi_resolve_dataset()` and the same project check as the Data Selection tab (`multi_restore_link()`). An `.h5ad` is read once, however many of its contrasts the session holds, and checked as an upload is; a contrast no longer in the file is skipped. |
 | `contrast` | `contrast`: A contrast of the loaded dataset (proteomics and uploaded `.h5ad` datasets fill Multi DE with their own contrasts) | Taking the matching contrast the loaded dataset provides |
 | `upload` | `file`: The label of an `.h5ad` added for Multi DE (its file name without the extension, reduced to letters, digits, `_` and `-`, with `_1`, `_2`, ... when a file of that label is already there); `contrast`: A contrast of that file | Taking the matching contrast of a file with that label added again before the session is loaded. The files themselves are never saved, and a file is known by its label alone: files of the same name added in another order swap. |
 
@@ -154,3 +156,4 @@ up, and save again.
 | 2026-10-29 | `exploreDE-session/2` | JSON format; Multi DE datasets and settings. |
 | 2026-10-30 | `exploreDE-session/2` | `.rds` removed (exploreDE 3.9.0); Save / Load Session out of beta. |
 | 2026-11-09 | `exploreDE-session/2` | Multi DE datasets from uploaded files (`source: upload`). |
+| 2026-12-02 | `exploreDE-session/2` | Multi DE datasets from `.h5ad` files on gStore (`source: link` with `contrast`). Files written before read as before. |

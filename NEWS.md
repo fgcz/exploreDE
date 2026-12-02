@@ -2,6 +2,12 @@
 
 - Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.
 - The vignette installs exploreDE from Bioconductor (`BiocManager::install("exploreDE")`).
+- Multi DE takes several `.h5ad` files on gStore, as it takes SUSHI result directories:
+  - `?data=` can name several datasets, as repeated parameters (`?data=a&data=b`) or separated by commas (`?data=a,b`). The first opens in the tabs, the contrasts of the others join Multi DE. A single `data=` works as before.
+  - For proteomics and `.h5ad` datasets, Multi DE's Data Selection adds `.h5ad` files on gStore by path (`p12345/.../file.h5ad`) or by their fgcz-sushi or fgcz-gstore link, next to the upload. Manual Import takes such links too.
+  - Every path or link passes the same checks as other Multi DE links (no `..`, under the gStore roots, the user's project access), and the file is then loaded as an upload is.
+  - A saved session records these files by their gStore path and contrast (`source: link` with `contrast`), and opens them again.
+  - The Selected Datasets table lists every dataset; it showed only the first 10.
 - Proteomics: The Summary tab's contrast table lists the contrasts the dataset has results for. It printed `metadata(se)$contrasts` as stored, and a SAINTexpress result stores prolfquapp's linear-model contrasts there, not the ones SAINT scored: A run with five baits and five control groups (workunit 355373) listed 45 contrasts for 5 results. A SAINT contrast now reads "<bait> vs pooled controls (<control groups>)", or "<bait> vs <control>" with one control group.
 - SAINTexpress with several control groups: The DE QC tab offers the bait and each control group to compare. It offered the bait and a missing (NA) reference group.
 - A SUSHI twoGroups result written as an `.h5ad` (ezRun's `writeAnnData`) opens as the SUSHI result itself does. Checked on two real SUSHI DESeq2 results and in a new test on the demo:

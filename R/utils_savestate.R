@@ -136,7 +136,14 @@ save_state_multi_inputs <- function(x) {
   ids <- names(x)
   keep <- grepl("^multi", ids) &
     !ids %in%
-      c("multiImportFile", "multiImportColourFile", "multiUploadH5ad", "multiDatasetsCheckbox", "multiContrastOrder") &
+      c(
+        "multiImportFile",
+        "multiImportColourFile",
+        "multiUploadH5ad",
+        "multiLinkH5ad",
+        "multiDatasetsCheckbox",
+        "multiContrastOrder"
+      ) &
     !grepl("^multiDl", ids) &
     !grepl(
       paste0(
@@ -153,16 +160,18 @@ save_state_multi_inputs <- function(x) {
 #' Describe the loaded Multi DE datasets for a saved session
 #'
 #' One entry per dataset, in display order: Its display name and where it came
-#' from, a gStore link (`source = "link"`, root-relative), a contrast of the
-#' loaded dataset (`source = "contrast"`) or a contrast of an uploaded file
+#' from, a gStore link (`source = "link"`, root-relative; with the contrast
+#' when the link is an `.h5ad`), a contrast of the loaded dataset
+#' (`source = "contrast"`) or a contrast of an uploaded file
 #' (`source = "upload"`, with the file's label). Datasets without a recorded
 #' source are left out.
 #'
 #' @param results `multiDeReactive$results`: A named list of Multi DE objects,
-#'   each carrying `$source` (`list(kind, link)`, `list(kind, contrast)` or
-#'   `list(kind, file, contrast)`).
-#' @return A list of `list(name, source, link)` / `list(name, source, contrast)`
-#'   / `list(name, source, file, contrast)`.
+#'   each carrying `$source` (`list(kind, link)`, `list(kind, link, file,
+#'   contrast)`, `list(kind, contrast)` or `list(kind, file, contrast)`).
+#' @return A list of `list(name, source, link)` / `list(name, source, link,
+#'   contrast)` / `list(name, source, contrast)` / `list(name, source, file,
+#'   contrast)`.
 #' @noRd
 save_state_multi_datasets <- function(results) {
   out <- list()
@@ -170,7 +179,12 @@ save_state_multi_datasets <- function(results) {
     src <- results[[nm]][["source"]]
     kind <- src[["kind"]]
     if (identical(kind, "link") && is.character(src[["link"]])) {
-      out[[length(out) + 1L]] <- list(name = nm, source = "link", link = src[["link"]])
+      entry <- list(name = nm, source = "link", link = src[["link"]])
+      # An .h5ad on gStore holds several contrasts: Record which one.
+      if (is.character(src[["contrast"]])) {
+        entry$contrast <- src[["contrast"]]
+      }
+      out[[length(out) + 1L]] <- entry
     } else if (identical(kind, "contrast") && is.character(src[["contrast"]])) {
       out[[length(out) + 1L]] <- list(name = nm, source = "contrast", contrast = src[["contrast"]])
     } else if (identical(kind, "upload") && is.character(src[["file"]]) && is.character(src[["contrast"]])) {
@@ -302,8 +316,9 @@ save_state_from_json <- function(path, max_bytes = 5 * 1024^2) {
   rv
 }
 
-# Multi DE datasets: each a link, a contrast of the loaded dataset, or an
-# uploaded file's contrast; an entry missing its references is dropped.
+# Multi DE datasets: each a link (with the contrast for an .h5ad), a contrast
+# of the loaded dataset, or an uploaded file's contrast; an entry missing its
+# references is dropped.
 .session_multi_from_json <- function(multi) {
   ds <- lapply(multi[["datasets"]] %||% list(), function(d) {
     kind <- .json_one(d[["source"]])
@@ -319,6 +334,10 @@ save_state_from_json <- function(path, max_bytes = 5 * 1024^2) {
         return(NULL)
       }
       out[[r]] <- v
+    }
+    contrast <- .json_one(d[["contrast"]])
+    if (kind == "link" && !is.na(contrast)) {
+      out$contrast <- contrast
     }
     out
   })

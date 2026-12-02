@@ -315,6 +315,17 @@ environment variable `EXPLOREDE_URL_SOURCES` (comma-separated `https://`
 prefixes) to change them. The file is downloaded without redirects, up to
 1 GB, and then checked like an upload.
 
+At FGCZ, `?data=` also takes the path of an `.h5ad` on gStore, such as
+`?data=p28247/o43844_exploreDE/run1.h5ad`, which is opened after the same
+project check as a SUSHI result. To compare several files, name them all,
+as repeated parameters (`?data=a.h5ad&data=b.h5ad`) or separated by commas
+(`?data=a.h5ad,b.h5ad`): The first opens in the tabs, and the contrasts of
+all of them are loaded into the Multi DE tabs, as when several files are
+uploaded at once. In Multi DE's **Data Selection**, more files on gStore
+can be added by path or by their fgcz-sushi or fgcz-gstore link, next to
+the upload. A saved session records such files by their gStore path and
+opens them again when it is loaded.
+
 ## Saving your settings
 
 The **Save / Load Session** tab downloads your settings across every tab

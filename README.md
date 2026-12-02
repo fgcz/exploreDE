@@ -77,7 +77,10 @@ The **Save / Load Session** tab downloads your settings across every tab (widget
 On a server, `?data=` opens a dataset from the link:
 
 - `?data=<result directory>`: a SUSHI result on FGCZ's gStore (LDAP-checked)
+- `?data=<path to an .h5ad on gStore>`: an exploreDE file on gStore, e.g. `p28247/o43844_exploreDE/file.h5ad` (LDAP-checked)
 - `?data=<percent-encoded https link to an .h5ad>`: a file from an allowed source (by default APB Export jobs and public pStore; set `EXPLOREDE_URL_SOURCES` to change the list). Plain `https://` only, no redirects, up to 1 GB.
+
+To compare several datasets, name them all: `?data=a&data=b` or `?data=a,b`. The first opens in the tabs; the contrasts of the others join the Multi DE tabs, as if added there. These extra datasets must be on gStore (an `.h5ad`, or a SUSHI result directory for RNA-seq) and pass the same project check. In Multi DE's **Data Selection**, proteomics and `.h5ad` datasets can also add `.h5ad` files on gStore by path or by their fgcz-sushi / fgcz-gstore link, next to uploading them. A saved session records these files by their gStore path and opens them again.
 
 The LDAP check takes the user from the `SHINYPROXY_USERNAME` environment variable, read once per R process, so run the app behind ShinyProxy with one container per user. Without that variable (plain Shiny Server, for example) every gStore link is refused; the demo, uploads and `https://` links still work.
 

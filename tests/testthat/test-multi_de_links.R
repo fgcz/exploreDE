@@ -76,6 +76,109 @@ test_that("non-links are rejected", {
   }
 })
 
+test_that("a SUSHI result directory resolves as kind 'sushi'", {
+  r <- fake_roots()
+  expect_identical(multi_resolve_dataset("p1234/DESeq2_KO--over--WT_2024/KO--over--WT", r$roots)$kind, "sushi")
+})
+
+# -----------------------------------------------------------------------------
+# exploreDE .h5ad files on gStore
+# -----------------------------------------------------------------------------
+
+# fake_roots() plus .h5ad files (empty: the resolver only looks at the path).
+fake_h5ad_roots <- function(env = parent.frame()) {
+  r <- fake_roots(env)
+  mk <- function(path) {
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    file.create(path)
+  }
+  mk(file.path(r$gstore, "p28247", "o43844_exploreDE", "timsTOF_DIANN.h5ad"))
+  mk(file.path(r$gstore, "p9999", "o1_exploreDE", "other.h5ad"))
+  mk(file.path(r$course, "p1000", "o2_exploreDE", "course.h5ad"))
+  mk(file.path(r$base, "gstore", "projects_evil", "p28247", "o43844_exploreDE", "evil.h5ad"))
+  mk(file.path(r$base, "elsewhere", "p28247", "loose.h5ad"))
+  mk(file.path(r$gstore, "log", "x.h5ad"))
+  dir.create(file.path(r$gstore, "p28247", "o43844_exploreDE", "folder.h5ad"), recursive = TRUE)
+  r
+}
+
+test_that("a gStore-relative .h5ad resolves to the file, as kind 'h5ad'", {
+  r <- fake_h5ad_roots()
+  res <- multi_resolve_dataset("p28247/o43844_exploreDE/timsTOF_DIANN.h5ad", r$roots)
+  expect_identical(res$path, file.path(r$gstore, "p28247/o43844_exploreDE/timsTOF_DIANN.h5ad"))
+  expect_identical(res$root, r$gstore)
+  expect_identical(res$project, "p28247")
+  expect_identical(res$link, "p28247/o43844_exploreDE/timsTOF_DIANN.h5ad")
+  expect_identical(res$kind, "h5ad")
+  # Absolute path under a root, and the second root
+  expect_identical(multi_resolve_dataset(res$path, r$roots)$link, res$link)
+  expect_identical(multi_resolve_dataset("p1000/o2_exploreDE/course.h5ad", r$roots)$root, r$course)
+})
+
+test_that("fgcz-sushi, fgcz-gstore and exploreDE links to an .h5ad resolve like its path", {
+  r <- fake_h5ad_roots()
+  rel <- "p28247/o43844_exploreDE/timsTOF_DIANN.h5ad"
+  for (url in c(
+    paste0("https://fgcz-sushi.uzh.ch/projects/", rel),
+    paste0("https://fgcz-gstore.uzh.ch/projects/", rel),
+    paste0("https://fgcz-gstore.uzh.ch/projects/", rel, "?download=1"),
+    paste0("https://fgcz-shiny.uzh.ch/app/exploreDE/?data=", rel),
+    paste0(" ", rel, " ")
+  )) {
+    expect_identical(multi_resolve_dataset(url, r$roots)$link, rel, info = url)
+  }
+  # Another host, or a gStore link to something that isn't an .h5ad
+  expect_null(multi_resolve_dataset(paste0("https://example.org/projects/", rel), r$roots))
+  expect_null(multi_resolve_dataset(
+    "https://fgcz-sushi.uzh.ch/projects/p1234/DESeq2_KO--over--WT_2024/KO--over--WT",
+    r$roots
+  ))
+})
+
+test_that("an .h5ad outside the data roots is refused", {
+  r <- fake_h5ad_roots()
+  expect_null(multi_resolve_dataset(
+    file.path(r$base, "gstore/projects_evil/p28247/o43844_exploreDE/evil.h5ad"),
+    r$roots
+  ))
+  expect_null(multi_resolve_dataset(file.path(r$base, "elsewhere/p28247/loose.h5ad"), r$roots))
+  expect_null(multi_resolve_dataset("/etc/passwd.h5ad", r$roots))
+  expect_null(multi_resolve_dataset("log/x.h5ad", r$roots)) # not below a project
+  expect_null(multi_resolve_dataset("p28247/o43844_exploreDE/missing.h5ad", r$roots))
+  expect_null(multi_resolve_dataset("p28247/o43844_exploreDE/folder.h5ad", r$roots)) # a directory
+})
+
+test_that("'..' is refused in an .h5ad path or link, even when the target exists", {
+  r <- fake_h5ad_roots()
+  bad <- c(
+    "p28247/../p9999/o1_exploreDE/other.h5ad",
+    "../projects/p9999/o1_exploreDE/other.h5ad",
+    "p28247/o43844_exploreDE/../../p9999/o1_exploreDE/other.h5ad",
+    "https://fgcz-sushi.uzh.ch/projects/p28247/../p9999/o1_exploreDE/other.h5ad",
+    "https://x/?data=p28247/../p9999/o1_exploreDE/other.h5ad",
+    file.path(r$gstore, "p28247/../p9999/o1_exploreDE/other.h5ad")
+  )
+  for (b in bad) {
+    expect_null(multi_resolve_dataset(b, r$roots), info = b)
+  }
+})
+
+test_that("a resolved .h5ad of a project the user is not in is refused by the project check", {
+  r <- fake_h5ad_roots()
+  res <- multi_resolve_dataset("p9999/o1_exploreDE/other.h5ad", r$roots)
+  expect_identical(res$project, "p9999")
+  user <- list(roles = "R_3", projects = "p28247")
+  expect_false(ldap_allows_project(user, res$project))
+  expect_true(ldap_allows_project(
+    user,
+    multi_resolve_dataset("p28247/o43844_exploreDE/timsTOF_DIANN.h5ad", r$roots)$project
+  ))
+  # A saved session's link to it is not restored, and the file is never read
+  never <- function(path) stop("read although access was refused")
+  d <- list(name = "x", source = "link", link = res$link, contrast = "B_vs_A")
+  expect_null(multi_restore_link(d, r$roots, function(x) ldap_allows_project(user, x$project), never))
+})
+
 test_that("ldap_allows_project mirrors the ?data= rule", {
   expect_true(ldap_allows_project(list(roles = c("R_2", "R_3"), projects = character()), "p1"))
   expect_true(ldap_allows_project(list(roles = "R_3", projects = c("p1", "p2")), "p2"))
