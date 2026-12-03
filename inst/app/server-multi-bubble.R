@@ -182,7 +182,7 @@ observeEvent(
       lapply(names(dfListBubble), function(con) {
         x <- dfListBubble[[con]]
         x$Contrast <- con
-        x <- x[which(x$Label %in% highlightersBubble), columnsToUse]
+        x <- x[which(x$Label %in% highlightersBubble), intersect(columnsToUse, colnames(x)), drop = FALSE]
       }),
       names(dfListBubble)
     )
@@ -232,7 +232,7 @@ observeEvent(
     }
 
     multiBubbleReactive$plot <- bubblePlot
-    multiBubbleReactive$table <- (plotDFBubble %>% dplyr::select(all_of(columnsToUse)))
+    multiBubbleReactive$table <- (plotDFBubble %>% dplyr::select(any_of(columnsToUse)))
     multiBubbleReactive$dataToBubble <- input$dataToBubble # Store this for table rendering logic
   }
 )
