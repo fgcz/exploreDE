@@ -68,12 +68,29 @@ test_that("standardise_columns accepts log2FC variants", {
 })
 
 test_that("prolfqua contrast tables before and after 1.11.0 standardise to the same columns", {
-  stats <- list(protein_Id = c("P1", "P2"), contrast = "B_vs_A", std.error = 0.1, statistic = 2, df = 4,
-                p.value = c(0.01, 0.5), FDR = c(0.02, 0.6))
-  before <- data.frame(stats, diff = c(1.1, -0.8), avgAbd = 20, modelName = "Linear_Model_moderated",
-                       check.names = FALSE)
-  after <- data.frame(stats, estimate = c(1.1, -0.8), avg_abundance = 20, model_name = "Linear_Model_moderated",
-                      check.names = FALSE)
+  stats <- list(
+    protein_Id = c("P1", "P2"),
+    contrast = "B_vs_A",
+    std.error = 0.1,
+    statistic = 2,
+    df = 4,
+    p.value = c(0.01, 0.5),
+    FDR = c(0.02, 0.6)
+  )
+  before <- data.frame(
+    stats,
+    diff = c(1.1, -0.8),
+    avgAbd = 20,
+    modelName = "Linear_Model_moderated",
+    check.names = FALSE
+  )
+  after <- data.frame(
+    stats,
+    estimate = c(1.1, -0.8),
+    avg_abundance = 20,
+    model_name = "Linear_Model_moderated",
+    check.names = FALSE
+  )
   old <- standardise_columns(before)
   new <- standardise_columns(after)
   for (out in list(old, new)) {
