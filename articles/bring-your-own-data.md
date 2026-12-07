@@ -59,6 +59,8 @@ labels such as `organism`, `ref_build`, and `factors`.
 ``` r
 library(exploreDE)
 library(SummarizedExperiment)
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 out_dir <- tempdir()
 ```
 
@@ -422,10 +424,10 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#>  [1] SummarizedExperiment_1.44.0 Biobase_2.74.0             
+#>  [1] SummarizedExperiment_1.44.0 Biobase_2.74.1             
 #>  [3] GenomicRanges_1.66.0        Seqinfo_1.4.0              
-#>  [5] IRanges_2.48.0              S4Vectors_0.52.0           
-#>  [7] BiocGenerics_0.60.0         generics_0.1.4             
+#>  [5] IRanges_2.48.0              S4Vectors_0.52.1           
+#>  [7] BiocGenerics_0.60.1         generics_0.1.4             
 #>  [9] MatrixGenerics_1.26.0       matrixStats_1.5.0          
 #> [11] exploreDE_0.99.0            BiocStyle_2.42.0           
 #> 
@@ -441,7 +443,7 @@ sessionInfo()
 #>  [17] sass_0.5.0                  rmarkdown_2.32             
 #>  [19] jquerylib_0.1.4             yaml_2.3.12                
 #>  [21] httpuv_1.6.17               otel_0.3.0                 
-#>  [23] ggtangle_0.1.5              zip_3.0.2                  
+#>  [23] ggtangle_0.1.6              zip_3.0.2                  
 #>  [25] askpass_1.2.1               reticulate_1.47.0          
 #>  [27] ggvenn_0.1.19               cowplot_1.2.0              
 #>  [29] DBI_1.4.0                   RColorBrewer_1.1-3         
@@ -457,7 +459,7 @@ sessionInfo()
 #>  [49] tidyselect_1.2.1            aplot_0.3.2                
 #>  [51] farver_2.1.2                jsonlite_2.0.0             
 #>  [53] waiter_0.2.5.1              Formula_1.2-6              
-#>  [55] systemfonts_1.3.4           tools_4.6.2                
+#>  [55] systemfonts_1.3.5           tools_4.6.2                
 #>  [57] ggnewscale_0.5.2            treeio_1.38.0              
 #>  [59] ragg_1.5.2                  Rcpp_1.1.2                 
 #>  [61] glue_1.8.1                  SparseArray_1.13.5         
@@ -478,7 +480,7 @@ sessionInfo()
 #>  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           
 #>  [93] ggstats_0.14.0              pkgconfig_2.0.3            
 #>  [95] gtable_0.3.6                blob_1.3.0                 
-#>  [97] S7_1.0.0                    SingleCellExperiment_1.36.0
+#>  [97] S7_1.0.1                    SingleCellExperiment_1.36.0
 #>  [99] XVector_0.54.0              clusterProfiler_4.22.1     
 #> [101] htmltools_0.5.9             fontBitstreamVera_0.1.1    
 #> [103] carData_3.0-6               bookdown_0.48              
@@ -510,7 +512,7 @@ sessionInfo()
 #> [155] GOSemSim_2.40.0             fontquiver_0.2.1           
 #> [157] Matrix_1.7-6                patchwork_1.3.2            
 #> [159] bit64_4.8.6                 learnr_0.11.6              
-#> [161] Rhdf5lib_2.2.0              ggplot2_4.0.4              
+#> [161] Rhdf5lib_2.2.0              ggplot2_4.0.5              
 #> [163] KEGGREST_1.54.0             shiny_1.15.0               
 #> [165] igraph_2.3.4                broom_1.0.13               
 #> [167] memoise_2.0.1               bslib_0.12.0               
