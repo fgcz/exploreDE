@@ -5,7 +5,7 @@
 #   written by prolfquapp 2.10 (layout schema 2.0.0, read by exploreDE), from
 #   a simulated dataset in the ptmbenchmark workspace (a local path).
 # - prolfquapp_2.11_AnnData.h5ad: a DEA of prolfquapp's 30-protein simulated
-#   example, written by prolfquapp 2.11.1 (layout schema 2.1.0, not read yet).
+#   example, written by prolfquapp 2.11.1 (layout schema 2.1.0, read by exploreDE since 0.99.0).
 
 trim_prolfquapp_h5ad <- function(src, out, n = 40L) {
   ad <- exploreDE:::.h5ad_read(src)

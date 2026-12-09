@@ -153,6 +153,7 @@ not tested are `NaN`, or are marked `false` in `used_in_test`.
 | `score_pvalue` | MAY | Raw p-value (volcano y-axis). Leave it out if the method has none (e.g. SAINTexpress); the app then works from the FDR alone. |
 | `score` | MAY | One extra display-only score (e.g. SaintScore). Shown in the DE table and offered as a volcano y-axis, never used for thresholds. Its display label comes from `uns["exploreDE"]["mapping"]` (§7.6); without a label it is shown as `score`. |
 | `used_in_test` | MAY | Boolean: Whether the feature entered the test (e.g. SUSHI's `usedInTest`, the expression filter). The DE views show only tested features. Without this column, a feature counts as tested when its p-value (or, with no p-values, its FDR) is not `NaN`. Readers also accept 0/1. |
+| `estimate_type` | MAY | Text, proteomics: `"observed"`, or `"lod_imputed"` where prolfqua's `lm_impute` estimated the contrast from the detection limit (the protein was not quantified in a whole group). The app marks those features (volcano, DE QC, DE table) and can draw the detection limit on the boxplots (`uns["de"][<slot>]["detection_limit"]`, §7.3). Without it, a prolfqua `modelName` column not starting with `Linear` marks them (older prolfqua). |
 | other columns | MAY | Passed through with the DE table; not interpreted. |
 
 `<slot>` SHOULD match `[a-z0-9_]+` (the reference writer lower-cases the
@@ -257,6 +258,7 @@ there `uns$de` partial-matches `uns$design`.
 | `model` | SHOULD | The method: `"prolfqua"`, `"DESeq2"`, `"limma"`, `"SAINTexpress"`, … Shown with the contrast where one is chosen, as `<test> vs <reference> (<model>)`, when `contrast_formula` isn't `<test>_vs_<reference>`. For proteomics and metabolomics, `"DESeq2"` is read as unknown: Writers before 2026-12 wrote it for every table. |
 | `assay_used` | MAY | Which layer the test ran on (informational). |
 | `thresholds` | MAY | `{fdr, log2fc}`, either optional: The cut-offs at which features count as up or down for this contrast's pathway selections. Default `fdr` 0.05, `log2fc` 0. |
+| `detection_limit` | MAY | Number: The detection limit (LOD) prolfqua's `lm_impute` filled runs not quantified with, on the `intensities` scale, for a contrast with `lod_imputed` estimates (§5). Without it the app computes it as prolfqua does (`.lod_from_group_stats()`, `prob = 0.5`) from `layers["intensities"]` over `factor_used`. The reference writer stores it. |
 
 ```yaml
 de:
@@ -450,7 +452,7 @@ Each `varm` entry is a **numeric matrix**. Its column names are in
 `varm_column_order[<key>]`. Contrast frames carry no feature keys; exploreDE
 joins `var` onto each on the feature id.
 
-### prolfquapp ≥ 2.11.0 — not yet read by exploreDE
+### prolfquapp ≥ 2.11.0 — read by exploreDE
 
 - Each `varm` entry is a **data frame** (with its key columns), and
   `varm_columns` / `varm_annotations` / `varm_column_order` are gone.
@@ -464,8 +466,10 @@ joins `var` onto each on the feature id.
   `MuData.h5mu` (modalities `lfqdata` and `dea`). exploreDE reads neither the
   `.h5mu` nor an `artifact_type = "lfqdata"` AnnData.
 
-exploreDE 3.9.0 stops on this layout with "varm matrix has N columns but
-varm_columns names 0".
+exploreDE 3.9.0 stopped on this layout with "varm matrix has N columns but
+varm_columns names 0"; exploreDE reads it since 2026-12. The contrast frames
+carry `estimate_type` (`"observed"` / `"lod_imputed"`) and `modelName =
+"lm_impute"` on every row.
 
 ## 11. SummarizedExperiment mirror — `uns["se"]` (MAY)
 
@@ -543,3 +547,4 @@ The app never rebuilds the mirror.
 | 2026-11-26 | 1.0 | Format unchanged; older files read as before. Optional `enrichment_filter.fdr` (significance thresholds without a cut). The reference writer stores every pathway term by default, keeps the case of factor names (`factor_Condition`), strips SUSHI column tags from `obs`, and shows a SUSHI `A--over--B` contrast as `A_vs_B`. |
 | 2026-11-23 | 1.0 | Additive: `omics_type = "metabolomics"` with `feature_id_kind = "feature"` (metabolomics profile, §6b); files written before are unaffected. |
 | 2026-12-02 | 1.0 | Additive; older files read as before. §7.3: `contrast_formula` may be any text, so one file can hold several methods for the same groups; optional `reference_groups` (pooled SAINT controls) and `thresholds`. `model` is shown with the contrast; a `"DESeq2"` on a proteomics or metabolomics table reads as unknown. The reference writer takes `contrasts =`. |
+| 2026-12-09 | 1.0 | Additive; older files read as before. §5: optional `estimate_type` (prolfqua `lm_impute`); §7.3: optional `detection_limit`, which the reference writer stores. §10: prolfquapp ≥ 2.11.0 `AnnData.h5ad` (`varm` data frames) is read. |

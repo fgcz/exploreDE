@@ -71,6 +71,8 @@ try(ExploreDataset$new())
     \item \href{#method-ExploreDataset-contrast_label}{\code{ExploreDataset$contrast_label()}}
     \item \href{#method-ExploreDataset-contrast_display}{\code{ExploreDataset$contrast_display()}}
     \item \href{#method-ExploreDataset-de_display_extras}{\code{ExploreDataset$de_display_extras()}}
+    \item \href{#method-ExploreDataset-has_imputed}{\code{ExploreDataset$has_imputed()}}
+    \item \href{#method-ExploreDataset-detection_limit}{\code{ExploreDataset$detection_limit()}}
     \item \href{#method-ExploreDataset-has_pvalue}{\code{ExploreDataset$has_pvalue()}}
     \item \href{#method-ExploreDataset-enrichment_kinds}{\code{ExploreDataset$enrichment_kinds()}}
     \item \href{#method-ExploreDataset-enrichment}{\code{ExploreDataset$enrichment()}}
@@ -670,6 +672,47 @@ empty by default.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ExploreDataset$de_display_extras()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ExploreDataset-has_imputed"></a>}}
+\if{latex}{\out{\hypertarget{method-ExploreDataset-has_imputed}{}}}
+\subsection{\code{ExploreDataset$has_imputed()}}{
+  \code{TRUE} when a contrast's DE table has imputed estimates: \code{estimate_type} other than
+\code{"observed"} (prolfqua >= 2.11), or an imputed \code{modelName} (older prolfqua).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ExploreDataset$has_imputed(contrast = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{contrast}}{Contrast name, or \code{NULL} for any contrast.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ExploreDataset-detection_limit"></a>}}
+\if{latex}{\out{\hypertarget{method-ExploreDataset-detection_limit}{}}}
+\subsection{\code{ExploreDataset$detection_limit()}}{
+  Detection limit of a contrast's imputed estimates (prolfqua \code{lm_impute}): The value the file
+stores, else computed as prolfqua does on the \code{intensities} assay over the contrast's factor (cached
+per factor). \code{NA} when the contrast has no imputed estimates or it cannot be computed.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ExploreDataset$detection_limit(contrast)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{contrast}}{Contrast name, one of \code{contrasts()}.}
+    }
     \if{html}{\out{</div>}}
   }
 }

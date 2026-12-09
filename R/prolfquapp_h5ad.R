@@ -11,9 +11,10 @@
 # followed by the DE statistics.
 #
 # Mirrors prolfquapp's anndata_to_summarized_experiment(): layers become assays,
-# obs becomes colData, each varm matrix plus uns$prolfquapp$varm_columns /
-# varm_annotations / varm_column_order becomes a nested rowData frame, and the
-# rest of uns$prolfquapp becomes metadata.
+# obs becomes colData, each varm entry becomes a nested rowData frame, and the
+# rest of uns$prolfquapp becomes metadata. A varm entry is the frame itself
+# (prolfquapp >= 2.11), or a numeric matrix whose columns are named in
+# uns$prolfquapp$varm_columns / varm_annotations / varm_column_order (2.10).
 # =============================================================================
 
 # uns$prolfquapp keys that describe the AnnData reshape, not the SE metadata.
@@ -191,14 +192,23 @@ se_from_prolfquapp_anndata <- function(adata) {
 
   varm_keys <- .prolfquapp_ordered_keys(uns$varm_key_order, names(adata$varm), "varm_key_order")
   for (key in varm_keys) {
-    SummarizedExperiment::rowData(se)[[utils::URLdecode(key)]] <-
+    values <- adata$varm[[key]]
+    SummarizedExperiment::rowData(se)[[utils::URLdecode(key)]] <- if (is.data.frame(values)) {
+      # prolfquapp >= 2.11: Each varm entry is the rowData frame itself.
+      frame <- as.data.frame(values, check.names = FALSE, stringsAsFactors = FALSE)
+      rownames(frame) <- var_names
+      frame
+    } else {
+      # prolfquapp 2.10: A numeric matrix, its column names and non-numeric
+      # columns recorded in uns.
       .prolfquapp_varm_frame(
-        adata$varm[[key]],
+        values,
         uns$varm_columns[[key]],
         uns$varm_annotations[[key]],
         uns$varm_column_order[[key]],
         var_names
       )
+    }
   }
   se
 }

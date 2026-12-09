@@ -63,8 +63,23 @@ test_that("a 2.10.0-2.10.4 SE, contrasts without feature keys, is joined on feat
   expect_s3_class(new_explore_dataset(se), "ExploreDatasetSE_Proteomics")
 })
 
-test_that("a prolfquapp >= 2.11 h5ad is not read yet (spec section 10)", {
+test_that("a prolfquapp >= 2.11 h5ad loads, varm data frames as the rowData frames", {
   testthat::skip_if_not_installed("anndataR")
-  # Pins the documented refusal; reading this layout will change this test.
-  expect_error(new_explore_dataset(fixture_211()), "varm_columns names 0")
+  adata <- .h5ad_read(fixture_211())
+  se <- se_from_prolfquapp_anndata(adata)
+  rd <- SummarizedExperiment::rowData(se)
+  for (key in names(adata$varm)) {
+    frame <- as.data.frame(rd[[utils::URLdecode(key)]])
+    expect_identical(colnames(frame), colnames(adata$varm[[key]]))
+    expect_identical(rownames(frame), adata$var_names)
+  }
+
+  eds <- new_explore_dataset(fixture_211())
+  expect_s3_class(eds, "ExploreDatasetSE_Proteomics")
+  expect_setequal(eds$contrasts(), sub("^constrast_", "", grep("^constrast_", names(rd), value = TRUE)))
+  expect_true(validate_explore_dataset(eds, strict = FALSE)$ok)
+  de <- eds$de(eds$primary_contrast())
+  # lm_impute: the per-row flag is estimate_type, modelName one for every row
+  expect_true(all(c("estimate_type", "log2Ratio", "pValue", "fdr") %in% colnames(de)))
+  expect_identical(unique(de$modelName), "lm_impute")
 })

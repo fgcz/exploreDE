@@ -174,6 +174,8 @@ tabItem(
             checkboxInput(inputId = "boxplotShowBox", label = "Show boxes", value = FALSE),
             checkboxInput(inputId = "boxplotShowViolin", label = "Show violins", value = FALSE),
             helpText("If you select both box and violin, you'll get neither!"),
+            # "Show detection limit": only for data with imputed estimates (prolfqua lm_impute)
+            uiOutput("boxplotShowLODUI"),
             splitLayout(
               sliderInput(
                 inputId = "boxplotPointSize",

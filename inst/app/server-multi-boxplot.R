@@ -142,6 +142,40 @@ observe({
 })
 # Note: Legacy seqAnnoReactive block removed as we handle multi-seqAnno differently.
 
+# ---- Detection limit (prolfqua lm_impute; R/detection_limit.R) ----
+# Offered when the plotted dataset (the first Multi DE record, whose counts are
+# drawn) has imputed estimates. The LOD is on its intensities, so it is drawn
+# only on those, without Z-scores or batch correction.
+multiBoxplotLOD <- reactive({
+  d <- multiBoxplotDataReactive()
+  if (is.null(d) || !identical(d$dataType, "proteomics")) {
+    return(NA_real_)
+  }
+  d$detectionLimit %||% NA_real_
+})
+output$multiBoxplotShowLODUI <- renderUI({
+  req(!is.na(multiBoxplotLOD()))
+  tagList(
+    checkboxInput(
+      inputId = "multiBoxplotShowLOD",
+      label = "Show detection limit",
+      value = restore_default("multiBoxplotShowLOD", FALSE)
+    ),
+    uiOutput("multiBoxplotLODNote")
+  )
+})
+outputOptions(output, "multiBoxplotShowLODUI", suspendWhenHidden = FALSE)
+output$multiBoxplotLODNote <- renderUI({
+  req(isTRUE(input$multiBoxplotShowLOD))
+  if (!lod_applicable(input$multiBoxplotCounts, "intensities", input$multiBoxplotZScore, input$multiBoxplotBatch)) {
+    return(helpText(
+      "The detection limit is on the intensities scale: Plot that, without Z-scores or batch correction, to see it."
+    ))
+  }
+  NULL
+})
+outputOptions(output, "multiBoxplotLODNote", suspendWhenHidden = FALSE)
+
 # The main part of the gene bucket lives here ----
 multiGenesReactive <- reactiveValues(genes = NULL)
 
@@ -515,6 +549,7 @@ observeEvent(
     input$multiBoxplotFont
     input$multiBoxplotPlotBorder
     input$multiBoxplotColourP
+    input$multiBoxplotShowLOD
     # Colour dependencies
     # Watch for changes in Contrast Colours (for P-values)
     lapply(names(multiDeReactive$results), function(n) {
@@ -598,6 +633,13 @@ observeEvent(
       facetFree <- "free_x"
     }
 
+    # Detection limit: The points (and its layers) are drawn from the runs
+    # with those not quantified placed at the LOD, so all share one layout.
+    lodOn <- isTRUE(input$multiBoxplotShowLOD) &&
+      !is.na(multiBoxplotLOD()) &&
+      lod_applicable(input$multiBoxplotCounts, "intensities", input$multiBoxplotZScore, input$multiBoxplotBatch)
+    pointsData <- if (lodOn) lod_plot_data(countsBoxplotMelt, multiBoxplotLOD()) else countsBoxplotMelt
+
     # Boxplot ----
     boxplot <- ggplot(data = countsBoxplotMelt, aes(x = .data[[input$multiBoxplotFactor1]], y = Counts))
     if (input$multiBoxplotShowBox & !input$multiBoxplotShowViolin) {
@@ -634,6 +676,7 @@ observeEvent(
       if (input$multiBoxplotFactor2 == "None" | input$multiBoxplotFactor2 == "Feature") {
         boxplot <- boxplot +
           geom_beeswarm(
+            data = pointsData,
             aes(fill = .data[[input$multiBoxplotFactor1]]),
             size = input$multiBoxplotPointSize,
             alpha = input$multiBoxplotPointAlpha,
@@ -647,6 +690,7 @@ observeEvent(
       } else {
         boxplot <- boxplot +
           geom_beeswarm(
+            data = pointsData,
             aes(fill = .data[[input$multiBoxplotFactor1]], shape = .data[[input$multiBoxplotFactor2]]),
             size = input$multiBoxplotPointSize,
             alpha = input$multiBoxplotPointAlpha,
@@ -675,6 +719,21 @@ observeEvent(
           size = 0.4,
           width = input$multiBoxplotMeanLine,
           show.legend = FALSE
+        )
+    }
+    if (lodOn) {
+      boxplot <- boxplot +
+        lod_layers(
+          pointsData,
+          multiBoxplotLOD(),
+          input$multiBoxplotFactor1,
+          shape_col = mbShapeFactor,
+          size = input$multiBoxplotPointSize,
+          cex = input$multiBoxplotPointDodge,
+          stroke = input$multiBoxplotPointBorder,
+          text_size = input$textSizeMultiBoxplot,
+          family = input$multiBoxplotFont,
+          fixed_y = isTRUE(input$multiBoxplotYScaleFree)
         )
     }
 

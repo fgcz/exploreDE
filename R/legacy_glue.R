@@ -190,7 +190,10 @@ legacy_multi_contrast_from_eds <- function(eds, contrast, counts = multi_count_l
     # them apart where the groups alone would not (the Data Selection table).
     method = cm$method %||% NA_character_,
     contrastKey = contrast,
-    contrastLabel = eds$contrast_display(contrast)
+    contrastLabel = eds$contrast_display(contrast),
+    # prolfqua lm_impute: The dataset's detection limit, on countList$intensities
+    # (NA without imputed estimates); the multi-boxplot can show it.
+    detectionLimit = eds_detection_limit(eds, contrast)
   )
 
   # ---- enrichment (nested ont -> sig / ont, with Label) -------------------

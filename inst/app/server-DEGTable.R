@@ -216,6 +216,11 @@ if (eds$omics_class() == "proteomics") {
       )
 
       seqAnnoDEG <- eds$de(selectedContrast())
+      # prolfqua lm_impute: Which estimates the detection limit made, readable
+      # ("Measured" / "Imputed at detection limit"; de_estimate_label()).
+      if ("estimate_type" %in% colnames(seqAnnoDEG)) {
+        seqAnnoDEG$estimate <- de_estimate_label(seqAnnoDEG$estimate_type)
+      }
 
       # The significance-counts table thresholds on the raw p-value; a p-value-
       # less producer (e.g. SAINTexpress) has an all-NA pValue, so fall back to
@@ -272,6 +277,7 @@ if (eds$omics_class() == "proteomics") {
             "description",
             "nrPeptides",
             "modelName",
+            "estimate",
             "log2Ratio",
             "pValue",
             "fdr",
@@ -286,7 +292,10 @@ if (eds$omics_class() == "proteomics") {
         "gene_name" = "Gene Symbol",
         "description" = "Description",
         "nrPeptides" = "Nr Peptides",
-        "modelName" = "Imputed Model",
+        # With estimate_type (prolfqua >= 2.11) the model is one for every row
+        # ("lm_impute") and the Estimate column says which rows are imputed.
+        "modelName" = if ("estimate" %in% colnames(seqAnnoDEG)) "Model" else "Imputed Model",
+        "estimate" = "Estimate",
         "log2Ratio" = "Log2 Ratio",
         "pValue" = "Raw p-value",
         "fdr" = "FDR",
@@ -317,6 +326,7 @@ if (eds$omics_class() == "proteomics") {
       pval_idx <- which(colsToPlot1 %in% c("pValue", "fdr"))
       lfc_idx <- which(colsToPlot1 == "log2Ratio")
       model_idx <- which(colsToPlot1 == "modelName")
+      estimate_idx <- which(colsToPlot1 == "estimate")
       if (length(pval_idx) > 0) {
         dt1 <- dt1 %>%
           DT::formatSignif(columns = pval_idx, digits = 3) %>%
@@ -343,6 +353,13 @@ if (eds$omics_class() == "proteomics") {
               levels = c("Linear_Model_moderated", "Imputed_Mean_moderated"),
               values = c("black", "darkblue")
             )
+          )
+      }
+      if (length(estimate_idx) > 0) {
+        dt1 <- dt1 %>%
+          DT::formatStyle(
+            columns = estimate_idx,
+            color = styleEqual(levels = c("Measured", "Imputed at detection limit"), values = c("black", "darkblue"))
           )
       }
       output$degTable <- DT::renderDataTable(dt1, server = TRUE, selection = list(target = "row"))

@@ -165,6 +165,9 @@
       factor_name = grouping,
       method = model,
       thresholds = utils::modifyList(list(fdr = 0.05, log2fc = 0, go_p = 0.01), th),
+      # prolfqua lm_impute: the detection limit the imputed estimates used, when
+      # the writer stored it (ExploreDataset$detection_limit() else computes it).
+      detection_limit = if (is.numeric(d[["detection_limit"]])) as.numeric(d[["detection_limit"]])[[1]],
       # Display-only extra score (e.g. SAINTexpress SaintScore): its column
       # label. NULL when the file declares none. (Older files may also carry
       # score_kind / fdr_kind tokens; nothing used them, so they are ignored.)

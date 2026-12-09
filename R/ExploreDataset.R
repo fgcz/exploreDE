@@ -200,6 +200,45 @@ ExploreDataset <- R6::R6Class(
     #'   empty by default.
     de_display_extras = function() private$.config$de_display_extras %||% character(),
 
+    # prolfqua lm_impute: rows estimated from the detection limit (R/detection_limit.R).
+    #' @description `TRUE` when a contrast's DE table has imputed estimates: `estimate_type` other than
+    #'   `"observed"` (prolfqua >= 2.11), or an imputed `modelName` (older prolfqua).
+    #' @param contrast Contrast name, or `NULL` for any contrast.
+    has_imputed = function(contrast = NULL) {
+      cns <- if (is.null(contrast)) self$contrasts() else contrast
+      any(vapply(cns, function(cn) any(de_is_imputed(self$de(cn))), logical(1)))
+    },
+    #' @description Detection limit of a contrast's imputed estimates (prolfqua `lm_impute`): The value the file
+    #'   stores, else computed as prolfqua does on the `intensities` assay over the contrast's factor (cached
+    #'   per factor). `NA` when the contrast has no imputed estimates or it cannot be computed.
+    #' @param contrast Contrast name, one of `contrasts()`.
+    detection_limit = function(contrast) {
+      stopifnot(contrast %in% self$contrasts())
+      if (!self$has_imputed(contrast)) {
+        return(NA_real_)
+      }
+      cm <- self$contrast_meta(contrast)
+      stored <- cm[["detection_limit"]]
+      if (is.numeric(stored) && length(stored) == 1L && !is.na(stored)) {
+        return(stored)
+      }
+      f <- cm[["factor_name"]] %||% self$primary_grouping()
+      smp <- self$samples()
+      if (
+        !"intensities" %in% self$assay_names() ||
+          !isTRUE(self$assay_is_log2("intensities")) ||
+          is.null(f) ||
+          is.na(f) ||
+          !f %in% colnames(smp)
+      ) {
+        return(NA_real_)
+      }
+      private$.cached(paste0("lod:", f), function() {
+        values <- self$assay("intensities")
+        detection_limit_lod(values, smp[colnames(values), f])
+      })
+    },
+
     # Does any contrast carry a usable RAW p-value? FALSE for FDR-only producers
     # (SAINTexpress), which the p-value-type selectors use to degrade to
     # FDR-only rather than plotting all-NA -log10(pValue).

@@ -112,9 +112,10 @@ volcanoColoursDefault <- c(
   "FoldChangeSignificantDown" = "deepskyblue4"
 )
 
-# prolfqua's imputed features (modelName); peptide counts below likewise
+# prolfqua's imputed features (estimate_type, or modelName in older files;
+# de_is_imputed() in R/detection_limit.R); peptide counts below likewise
 if (eds$omics_class() == "proteomics" && eds$data_type() != "metabolomics" && eds$has_de()) {
-  if ("modelName" %in% colnames(eds$de(eds$primary_contrast()))) {
+  if (de_has_imputation_flag(eds$de(eds$primary_contrast()))) {
     volcanoColoursDefault <- c(volcanoColoursDefault, "Imputed" = "burlywood3")
   }
 }
@@ -232,7 +233,7 @@ if (eds$omics_class() == "proteomics" && eds$data_type() != "metabolomics" && ed
     })
   }
 
-  if ("modelName" %in% colnames(proto_de)) {
+  if (de_has_imputation_flag(proto_de)) {
     output$showImputedVolcanoUI <- renderUI({
       checkboxInput(inputId = "showImputedVolcano", label = "Include imputed features?", value = TRUE)
     })
@@ -326,15 +327,16 @@ volcanoResultsList <- eventReactive(
           showNotification("No features with this number of peptides!", type = "error", duration = 5)
         }
       }
+      seqAnnoFilt$imputed <- de_is_imputed(seqAnnoFilt)
       if (!is.null(input$showImputedVolcano)) {
         if (!input$showImputedVolcano) {
-          seqAnnoFilt <- seqAnnoFilt[grep("^Linear", seqAnnoFilt$modelName), ]
+          seqAnnoFilt <- seqAnnoFilt[!seqAnnoFilt$imputed, ]
         }
       }
       if (!is.null(input$highlightImputedVolcano)) {
         if (input$highlightImputedVolcano) {
           seqAnnoFilt <- seqAnnoFilt %>%
-            dplyr::select(feature_id, description, log2Ratio, pValue, fdr, modelName, dplyr::any_of(volcanoScoreSel))
+            dplyr::select(feature_id, description, log2Ratio, pValue, fdr, imputed, dplyr::any_of(volcanoScoreSel))
         }
       } else {
         seqAnnoFilt <- seqAnnoFilt %>%
@@ -403,7 +405,7 @@ volcanoResultsList <- eventReactive(
     if (!is.null(input$highlightImputedVolcano)) {
       if (input$highlightImputedVolcano) {
         volcanoTable[
-          which(volcanoTable$feature_id %in% seqAnnoFilt$feature_id[grep("^Imputed", seqAnnoFilt$modelName)]),
+          which(volcanoTable$feature_id %in% seqAnnoFilt$feature_id[seqAnnoFilt$imputed]),
           "Status"
         ] <- "Imputed"
       }

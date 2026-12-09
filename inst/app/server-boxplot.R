@@ -167,6 +167,47 @@ if (eds$data_type() == "RNASeq" && eds$has_de()) {
 
 # God observer, reset handler, and bucket render removed — now in server-featureBucket.R
 
+# ---- Detection limit (prolfqua lm_impute; R/detection_limit.R) ----
+# Offered only when a contrast has imputed estimates. The LOD is on the
+# intensities scale, so it is drawn only on that assay, without Z-scores or
+# batch correction.
+.lodOffered <- eds$omics_class() == "proteomics" && eds$has_de() && eds$has_imputed()
+boxplotLOD <- reactive({
+  if (!.lodOffered) {
+    return(NA_real_)
+  }
+  eds_detection_limit(eds, selectedContrast())
+})
+output$boxplotShowLODUI <- renderUI({
+  if (!.lodOffered) {
+    return(NULL)
+  }
+  tagList(
+    checkboxInput(
+      inputId = "boxplotShowLOD",
+      label = "Show detection limit",
+      value = restore_default("boxplotShowLOD", FALSE)
+    ),
+    uiOutput("boxplotLODNote")
+  )
+})
+outputOptions(output, "boxplotShowLODUI", suspendWhenHidden = FALSE)
+output$boxplotLODNote <- renderUI({
+  req(isTRUE(input$boxplotShowLOD))
+  if (is.na(boxplotLOD())) {
+    return(helpText("The detection limit could not be computed for this dataset."))
+  }
+  if (!lod_applicable(input$boxplotCounts, "intensities", input$boxplotZScore, input$boxplotBatch)) {
+    return(helpText(paste0(
+      "The detection limit is on the ",
+      eds$assay_label("intensities"),
+      " scale: Plot that, without Z-scores or batch correction, to see it."
+    )))
+  }
+  NULL
+})
+outputOptions(output, "boxplotLODNote", suspendWhenHidden = FALSE)
+
 # Generate a reactive list of the count data to be plotted ----
 # We do this so we can make aesthetic changes to the plot without having to recalculate the required boxplots and results
 
@@ -375,6 +416,7 @@ observeEvent(
     input$boxplotShowPJust
     input$boxplotYScaleFree
     input$boxplotPlotBorder
+    input$boxplotShowLOD
     # Add all color picker + level label inputs as dependencies so plot updates when they change
     lapply(eds$factor_names(), function(fname) {
       lapply(eds$factor_levels(fname), function(lev) {
@@ -452,6 +494,13 @@ observeEvent(
       }
     }
 
+    # Detection limit: The points (and its layers) are drawn from the runs
+    # with those not quantified placed at the LOD, so all share one layout.
+    lodOn <- isTRUE(input$boxplotShowLOD) &&
+      !is.na(boxplotLOD()) &&
+      lod_applicable(input$boxplotCounts, "intensities", input$boxplotZScore, input$boxplotBatch)
+    pointsData <- if (lodOn) lod_plot_data(countsBoxplotMelt, boxplotLOD()) else countsBoxplotMelt
+
     # Boxplot ----
     boxplot <- ggplot(data = countsBoxplotMelt, aes(x = .data[[input$boxplotFactor1]], y = Counts))
     if (input$boxplotShowBox & !input$boxplotShowViolin) {
@@ -488,6 +537,7 @@ observeEvent(
       if (input$boxplotFactor2 == "None" | input$boxplotFactor2 == "Feature") {
         boxplot <- boxplot +
           geom_beeswarm(
+            data = pointsData,
             aes(fill = .data[[input$boxplotFactor1]]),
             size = input$boxplotPointSize,
             alpha = input$boxplotPointAlpha,
@@ -501,6 +551,7 @@ observeEvent(
       } else {
         boxplot <- boxplot +
           geom_beeswarm(
+            data = pointsData,
             aes(fill = .data[[input$boxplotFactor1]], shape = .data[[input$boxplotFactor2]]),
             size = input$boxplotPointSize,
             alpha = input$boxplotPointAlpha,
@@ -540,6 +591,21 @@ observeEvent(
           size = 0.4,
           width = input$boxplotMeanLine,
           show.legend = FALSE
+        )
+    }
+    if (lodOn) {
+      boxplot <- boxplot +
+        lod_layers(
+          pointsData,
+          boxplotLOD(),
+          input$boxplotFactor1,
+          shape_col = boxShapeFactor,
+          size = input$boxplotPointSize,
+          cex = input$boxplotPointDodge,
+          stroke = input$boxplotPointBorder,
+          text_size = input$textSizeBoxplot,
+          family = input$boxplotFont,
+          fixed_y = isTRUE(input$boxplotYScaleFree)
         )
     }
     if (!input$boxplotGrey) {

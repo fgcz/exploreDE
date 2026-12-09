@@ -641,7 +641,52 @@
     can$used_in_test <- rep(FALSE, length(fid))
     can$used_in_test[pos] <- eds_as_flag(d$used_in_test)[ok]
   }
+  # prolfqua lm_impute: Which estimates the detection limit made ("observed" /
+  # "lod_imputed"); the app marks those features (spec section 5).
+  if ("estimate_type" %in% colnames(d)) {
+    can$estimate_type <- rep(NA_character_, length(fid))
+    can$estimate_type[pos] <- as.character(d$estimate_type)[ok]
+  }
   list(table = can, score_src = if ("score" %in% names(srcs)) srcs[["score"]])
+}
+
+# The detection limit of each contrast with imputed estimates (prolfqua
+# lm_impute), computed as prolfqua does on the intensities layer over the
+# contrast's factor, and stored in uns$de[<slot>]$detection_limit so the app
+# need not compute it (spec section 7.3).
+.assemble_detection_limits <- function(uns_de, varm, layers, obs) {
+  m <- layers[["intensities"]]
+  if (is.null(m)) {
+    return(uns_de)
+  }
+  lod_of <- .lod_by_factor(m, obs)
+  for (slot in names(uns_de)) {
+    tab <- varm[[paste0("de_", slot)]]
+    if (is.null(tab) || !any(de_is_imputed(tab))) {
+      next
+    }
+    lod <- lod_of(uns_de[[slot]]$factor_used)
+    if (!is.na(lod)) {
+      uns_de[[slot]]$detection_limit <- lod
+    }
+  }
+  uns_de
+}
+
+# The LOD over one obs factor, computed once per factor; NA for a factor obs
+# does not have. `m` is the samples x features intensities layer.
+.lod_by_factor <- function(m, obs) {
+  done <- new.env(parent = emptyenv())
+  idx <- if (is.null(rownames(m))) seq_len(nrow(obs)) else match(rownames(m), rownames(obs))
+  function(fac) {
+    if (is.null(fac) || !fac %in% colnames(obs)) {
+      return(NA_real_)
+    }
+    if (!exists(fac, envir = done, inherits = FALSE)) {
+      assign(fac, detection_limit_lod(t(m), obs[[fac]][idx]), envir = done)
+    }
+    get(fac, envir = done, inherits = FALSE)
+  }
 }
 
 # -- DE : per contrast, canonicalise columns, index to full fid space -------
@@ -1098,6 +1143,7 @@
     factor_prefixed,
     contrasts
   )
+  de_parts$uns_de <- .assemble_detection_limits(de_parts$uns_de, de_parts$varm, layers, obs)
   map_de <- .assemble_de_mapping(de, de_columns, per_contrast_map, de_parts$de_slot, de_parts$score_src)
   map_feature <- .assemble_feature_mapping(rowdata_columns, f$id_col, f$sym_col)
   enr <- .assemble_pathways(pathways, de, de_parts$de_slot, enrichment_padj_max)

@@ -460,10 +460,10 @@ deQcPhistDf <- reactive({
     req(!is.null(contr), nzchar(contr), contr %in% eds$contrasts())
     sa <- eds$de(contr)
     req(pcol %in% colnames(sa))
-    # modelName-aware categorisation (Linear vs Imputed) — falls back
-    # to a single category when modelName isn't present.
-    Category <- if ("modelName" %in% colnames(sa)) {
-      ifelse(grepl("^Linear", sa$modelName), "Linear model", "Imputed")
+    # Linear model vs imputed (estimate_type, or modelName in older prolfqua
+    # files; de_is_imputed()) — one category when the table says neither.
+    Category <- if (de_has_imputation_flag(sa)) {
+      ifelse(de_is_imputed(sa), "Imputed", "Linear model")
     } else {
       rep("All features", nrow(sa))
     }
