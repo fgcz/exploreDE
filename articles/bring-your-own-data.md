@@ -59,8 +59,6 @@ labels such as `organism`, `ref_build`, and `factors`.
 ``` r
 library(exploreDE)
 library(SummarizedExperiment)
-#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
-#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 out_dir <- tempdir()
 ```
 
@@ -468,7 +466,7 @@ sessionInfo()
 #>  [67] shinydashboard_0.7.3        withr_3.0.3                
 #>  [69] BiocManager_1.30.27         fastmap_1.2.0              
 #>  [71] GGally_2.5.0                rhdf5filters_1.26.0        
-#>  [73] shinyjs_2.1.1               openssl_2.6.0              
+#>  [73] shinyjs_2.1.1               openssl_3.0.0              
 #>  [75] callr_3.8.0                 digest_0.6.39              
 #>  [77] R6_2.6.1                    mime_0.13                  
 #>  [79] gridGraphics_0.5-1          textshaping_1.1.0          
@@ -490,7 +488,7 @@ sessionInfo()
 #> [111] rstudioapi_0.19.0           reshape2_1.4.5             
 #> [113] uuid_1.2-2                  nlme_3.1-171               
 #> [115] anndataR_1.4.0              cachem_1.1.0               
-#> [117] rhdf5_2.58.0                stringr_1.6.0              
+#> [117] rhdf5_2.58.1                stringr_1.6.0              
 #> [119] shinycssloaders_1.1.0       parallel_4.6.2             
 #> [121] miniUI_0.1.2                vipor_0.4.7                
 #> [123] AnnotationDbi_1.76.1        desc_1.4.3                 
@@ -505,7 +503,7 @@ sessionInfo()
 #> [141] sortable_0.6.0              ggsignif_0.6.4             
 #> [143] ps_1.9.3                    plyr_1.8.9                 
 #> [145] fs_2.1.0                    ggbeeswarm_0.7.3           
-#> [147] ggiraph_0.9.8               stringi_1.8.9              
+#> [147] ggiraph_0.9.9               stringi_1.8.9              
 #> [149] BiocParallel_1.48.0         viridisLite_0.4.3          
 #> [151] assertthat_0.2.1            Biostrings_2.82.0          
 #> [153] lazyeval_0.2.3              colourpicker_1.3.0         

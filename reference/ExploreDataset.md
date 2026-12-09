@@ -100,6 +100,10 @@ return an object inheriting from `ExploreDataset`.
 
 - [`ExploreDataset$de_display_extras()`](#method-ExploreDataset-de_display_extras)
 
+- [`ExploreDataset$has_imputed()`](#method-ExploreDataset-has_imputed)
+
+- [`ExploreDataset$detection_limit()`](#method-ExploreDataset-detection_limit)
+
 - [`ExploreDataset$has_pvalue()`](#method-ExploreDataset-has_pvalue)
 
 - [`ExploreDataset$enrichment_kinds()`](#method-ExploreDataset-enrichment_kinds)
@@ -646,6 +650,45 @@ from the config; empty by default.
 
 ------------------------------------------------------------------------
 
+### `ExploreDataset$has_imputed()`
+
+`TRUE` when a contrast's DE table has imputed estimates: `estimate_type`
+other than `"observed"` (prolfqua \>= 2.11), or an imputed `modelName`
+(older prolfqua).
+
+#### Usage
+
+    ExploreDataset$has_imputed(contrast = NULL)
+
+#### Arguments
+
+- `contrast`:
+
+  Contrast name, or `NULL` for any contrast.
+
+------------------------------------------------------------------------
+
+### `ExploreDataset$detection_limit()`
+
+Detection limit of a contrast's imputed estimates (prolfqua
+`lm_impute`): The value the file stores, else computed as prolfqua does
+on the `intensities` assay over the contrast's factor (cached per
+factor). `NA` when the contrast has no imputed estimates or it cannot be
+computed.
+
+#### Usage
+
+    ExploreDataset$detection_limit(contrast)
+
+#### Arguments
+
+- `contrast`:
+
+  Contrast name, one of
+  [`contrasts()`](https://rdrr.io/r/stats/contrasts.html).
+
+------------------------------------------------------------------------
+
 ### `ExploreDataset$has_pvalue()`
 
 `TRUE` when the DE table of at least one contrast has a non-missing raw
@@ -830,7 +873,6 @@ The objects of this class are cloneable with this method.
 ``` r
 se <- readRDS(system.file("examples/proteomics/SummarizedExperiment.rds", package = "exploreDE"))
 #> Loading required namespace: SummarizedExperiment
-#> Warning: replacing previous import ‘S4Arrays::makeNindexFromArrayViewport’ by ‘DelayedArray::makeNindexFromArrayViewport’ when loading ‘SummarizedExperiment’
 eds <- new_explore_dataset(se)
 inherits(eds, "ExploreDataset")
 #> [1] TRUE
