@@ -168,6 +168,9 @@
       # prolfqua lm_impute: the detection limit the imputed estimates used, when
       # the writer stored it (ExploreDataset$detection_limit() else computes it).
       detection_limit = if (is.numeric(d[["detection_limit"]])) as.numeric(d[["detection_limit"]])[[1]],
+      detection_limit_source = if (is.character(d[["detection_limit_source"]])) {
+        as.character(d[["detection_limit_source"]])[[1]]
+      },
       # Display-only extra score (e.g. SAINTexpress SaintScore): its column
       # label. NULL when the file declares none. (Older files may also carry
       # score_kind / fdr_kind tokens; nothing used them, so they are ignored.)

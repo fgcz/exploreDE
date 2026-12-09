@@ -258,7 +258,8 @@ there `uns$de` partial-matches `uns$design`.
 | `model` | SHOULD | The method: `"prolfqua"`, `"DESeq2"`, `"limma"`, `"SAINTexpress"`, … Shown with the contrast where one is chosen, as `<test> vs <reference> (<model>)`, when `contrast_formula` isn't `<test>_vs_<reference>`. For proteomics and metabolomics, `"DESeq2"` is read as unknown: Writers before 2026-12 wrote it for every table. |
 | `assay_used` | MAY | Which layer the test ran on (informational). |
 | `thresholds` | MAY | `{fdr, log2fc}`, either optional: The cut-offs at which features count as up or down for this contrast's pathway selections. Default `fdr` 0.05, `log2fc` 0. |
-| `detection_limit` | MAY | Number: The detection limit (LOD) prolfqua's `lm_impute` filled runs not quantified with, on the `intensities` scale, for a contrast with `lod_imputed` estimates (§5). Without it the app computes it as prolfqua does (`.lod_from_group_stats()`, `prob = 0.5`) from `layers["intensities"]` over `factor_used`. The reference writer stores it. |
+| `detection_limit` | MAY | Number: The detection limit (LOD) the model used for runs without a measurement (prolfqua's `lm_impute`), on the `intensities` scale, for a contrast with `lod_imputed` estimates (§5). A stored value is used as it is. Without it the app computes one with prolfqua 1.8's rule (`.lod_from_group_stats()`, `prob = 0.5`) from `layers["intensities"]` over `factor_used`, which is right for prolfquapp 2.11–2.12 only: prolfqua 1.14 changed the rule. The reference writer stores the value given in `contrasts` (e.g. the `lod` prolfquapp ≥ 2.13 records, §10), else the computed one. |
+| `detection_limit_source` | MAY | Text: Where `detection_limit` came from, `"supplied"` (given to the writer) or `"computed (prolfqua 1.8 rule)"`. A `detection_limit` without it reads as computed (earlier files only stored computed ones). |
 
 ```yaml
 de:
@@ -471,6 +472,16 @@ varm_columns names 0"; exploreDE reads it since 2026-12. The contrast frames
 carry `estimate_type` (`"observed"` / `"lod_imputed"`) and `modelName =
 "lm_impute"` on every row.
 
+prolfquapp ≥ 2.13 also writes `DE_<workunit>_analysis_record.json` next to
+`AnnData.h5ad` and `SummarizedExperiment.rds`. Its `steps` list the calls of the
+analysis; the `build_model` step's `args.lod` is the detection limit the model
+used, on the `transformedData` scale (`args.lod_spread`, its spread, from
+prolfqua 1.20). When exploreDE opens either file from a local path, it reads
+that `lod` (the last `build_model` step with a number; `null` is ignored) and
+uses it as a supplied `detection_limit` (§7.3). Without the record (prolfquapp
+≤ 2.12), or with several records in the directory, the LOD is computed as
+before. A file opened from a link has no directory to look in.
+
 ## 11. SummarizedExperiment mirror — `uns["se"]` (MAY)
 
 A file MAY also hold the whole SummarizedExperiment it was built from, so that
@@ -548,3 +559,4 @@ The app never rebuilds the mirror.
 | 2026-11-23 | 1.0 | Additive: `omics_type = "metabolomics"` with `feature_id_kind = "feature"` (metabolomics profile, §6b); files written before are unaffected. |
 | 2026-12-02 | 1.0 | Additive; older files read as before. §7.3: `contrast_formula` may be any text, so one file can hold several methods for the same groups; optional `reference_groups` (pooled SAINT controls) and `thresholds`. `model` is shown with the contrast; a `"DESeq2"` on a proteomics or metabolomics table reads as unknown. The reference writer takes `contrasts =`. |
 | 2026-12-09 | 1.0 | Additive; older files read as before. §5: optional `estimate_type` (prolfqua `lm_impute`); §7.3: optional `detection_limit`, which the reference writer stores. §10: prolfquapp ≥ 2.11.0 `AnnData.h5ad` (`varm` data frames) is read. |
+| 2026-12-09 | 1.0 | Additive; older files read as before. §7.3: `detection_limit` may be supplied to the reference writer (`contrasts`), which then stores it instead of computing one; new optional `detection_limit_source`. §10: the detection limit in prolfquapp ≥ 2.13's analysis record is read. |

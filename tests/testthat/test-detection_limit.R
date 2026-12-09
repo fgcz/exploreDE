@@ -71,13 +71,6 @@ test_that("detection_limit_lod() follows prolfqua's rule", {
   expect_equal(detection_limit_lod(rbind(c(4, 6, 1)), c("A", "A", NA)), 5)
 })
 
-test_that("detection_limit_model_values() fills missing runs and raises those below", {
-  # Alox5 in WU356036, WT_naive and Ccnj_KO_naive runs (prompt 4)
-  lod <- 2.247
-  expect_equal(detection_limit_model_values(c(1.817, 2.550, 2.453, 2.207), lod), c(2.247, 2.550, 2.453, 2.247))
-  expect_equal(detection_limit_model_values(c(2.387, NA), lod), c(2.387, 2.247))
-})
-
 test_that("an ExploreDataset computes the LOD on its intensities over the contrast's factor, once", {
   eds <- new_explore_dataset(lm_impute_se())
   cn <- eds$primary_contrast()
@@ -114,14 +107,13 @@ test_that("RNA-seq data has no imputed estimates and no detection limit", {
   expect_true(is.na(eds_detection_limit(eds)))
 })
 
-test_that("build_explore_h5ad() keeps estimate_type and stores the detection limit", {
-  skip_if_not_installed("anndataR")
+# The example SE written as an .h5ad; `contrasts` passed to build_explore_h5ad().
+build_lm_impute_h5ad <- function(contrasts = NULL) {
   se <- lm_impute_se()
   rd <- SummarizedExperiment::rowData(se)
   name <- grep("^constrast_", names(rd), value = TRUE)
   de_table <- as.data.frame(rd[[name]])
-  ref <- new_explore_dataset(se)
-  f <- withr::local_tempfile(fileext = ".h5ad")
+  f <- withr::local_tempfile(fileext = ".h5ad", .local_envir = parent.frame())
   build_explore_h5ad(
     list(
       intensities = SummarizedExperiment::assay(se, "transformedData"),
@@ -132,11 +124,20 @@ test_that("build_explore_h5ad() keeps estimate_type and stores the detection lim
     coldata = as.data.frame(SummarizedExperiment::colData(se))[, c("Name", "G_")],
     rowdata = de_table[, c("protein_Id", "description")],
     de = stats::setNames(list(de_table), sub("^constrast_", "", name)),
-    factors = "G_"
+    factors = "G_",
+    contrasts = contrasts
   )
+  f
+}
+
+test_that("build_explore_h5ad() keeps estimate_type and stores the detection limit it computed", {
+  skip_if_not_installed("anndataR")
+  ref <- new_explore_dataset(lm_impute_se())
+  f <- build_lm_impute_h5ad()
   adata <- anndataR::read_h5ad(f, as = "InMemoryAnnData")
   slot <- names(adata$uns$de)[1]
   expect_equal(as.numeric(adata$uns$de[[slot]]$detection_limit), ref$detection_limit(ref$primary_contrast()))
+  expect_identical(as.character(adata$uns$de[[slot]]$detection_limit_source), "computed (prolfqua 1.8 rule)")
 
   eds <- new_explore_dataset(f)
   cn <- eds$primary_contrast()
@@ -144,12 +145,131 @@ test_that("build_explore_h5ad() keeps estimate_type and stores the detection lim
   # The stored value is the one read, not recomputed
   expect_equal(eds$contrast_meta(cn)$detection_limit, eds$detection_limit(cn))
   expect_equal(eds$detection_limit(cn), ref$detection_limit(ref$primary_contrast()))
+  expect_identical(eds$detection_limit_source(cn), "computed (prolfqua 1.8 rule)")
+})
+
+test_that("a detection limit supplied in `contrasts` is stored as given, not computed", {
+  skip_if_not_installed("anndataR")
+  f <- build_lm_impute_h5ad(list(B_vs_A = list(factor = "G_", test = "B", reference = "A", detection_limit = 0.416)))
+  adata <- anndataR::read_h5ad(f, as = "InMemoryAnnData")
+  slot <- names(adata$uns$de)[1]
+  expect_equal(as.numeric(adata$uns$de[[slot]]$detection_limit), 0.416)
+  expect_identical(as.character(adata$uns$de[[slot]]$detection_limit_source), "supplied")
+
+  eds <- new_explore_dataset(f)
+  cn <- eds$primary_contrast()
+  expect_equal(eds$detection_limit(cn), 0.416)
+  expect_identical(eds$detection_limit_source(cn), "supplied")
+  expect_equal(eds_detection_limit(eds), 0.416)
+  expect_identical(eds_detection_limit_source(eds), "supplied")
+  expect_false(isTRUE(all.equal(eds$detection_limit(cn), new_explore_dataset(lm_impute_se())$detection_limit(cn))))
+})
+
+test_that("`contrasts` detection_limit must be one finite number", {
+  skip_if_not_installed("anndataR")
+  entry <- function(lod) list(B_vs_A = list(factor = "G_", test = "B", reference = "A", detection_limit = lod))
+  for (bad in list("0.4", c(0.4, 0.5), NA_real_, Inf, list(0.4))) {
+    expect_error(build_lm_impute_h5ad(entry(bad)), "detection_limit must be one finite number")
+  }
+  expect_error(
+    build_lm_impute_h5ad(list(B_vs_A = list(test = "B", reference = "A", lod = 0.4))),
+    "unknown: lod"
+  )
+})
+
+test_that("a file written before the source was recorded reads its LOD as computed", {
+  skip_if_not_installed("anndataR")
+  f <- build_lm_impute_h5ad()
+  adata <- anndataR::read_h5ad(f, as = "InMemoryAnnData")
+  slot <- names(adata$uns$de)[1]
+  uns <- adata$uns
+  uns$de[[slot]]$detection_limit_source <- NULL
+  adata$uns <- uns
+  anndataR::write_h5ad(adata, f, mode = "w")
+
+  eds <- new_explore_dataset(f)
+  cn <- eds$primary_contrast()
+  expect_true(is.finite(eds$detection_limit(cn)))
+  expect_identical(eds$detection_limit_source(cn), "computed (prolfqua 1.8 rule)")
+})
+
+# ---- the prolfquapp analysis record (prolfquapp >= 2.13) ------------------------
+
+write_record <- function(dir, steps, name = "DE_WUtest_analysis_record.json") {
+  jsonlite::write_json(
+    list(schema_version = "1.0.0", steps = steps),
+    file.path(dir, name),
+    auto_unbox = TRUE,
+    null = "null",
+    digits = NA
+  )
+}
+build_model_step <- function(lod, spread = NULL) {
+  list(call = "build_model", args = list(model_name = "ModelImputed", lod = lod, lod_spread = spread))
+}
+
+test_that("prolfquapp_record_lod() reads the build_model step's lod", {
+  dir <- withr::local_tempdir()
+  expect_null(prolfquapp_record_lod(dir))
+  write_record(dir, list(list(call = "build_lfqdata", args = list()), build_model_step(0.415578130923648, 1.943)))
+  rec <- prolfquapp_record_lod(dir)
+  expect_equal(rec$value, 0.415578130923648)
+  expect_equal(rec$lod_spread, 1.943)
+  expect_identical(rec$file, "DE_WUtest_analysis_record.json")
+
+  # A null lod (no imputation model) is no LOD; the last build_model step wins
+  write_record(dir, list(build_model_step(NULL)))
+  expect_null(prolfquapp_record_lod(dir))
+  write_record(dir, list(build_model_step(1), build_model_step(0.5)))
+  expect_equal(prolfquapp_record_lod(dir)$value, 0.5)
+  expect_true(is.na(prolfquapp_record_lod(dir)$lod_spread))
+
+  # Two records in one directory: Which one is meant is unknown
+  write_record(dir, list(build_model_step(0.7)), name = "DE_WUother_analysis_record.json")
+  expect_null(prolfquapp_record_lod(dir))
+})
+
+test_that("a prolfquapp SE read from a path takes the recorded LOD as supplied", {
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "SummarizedExperiment.rds")
+  saveRDS(lm_impute_se(), path)
+  computed <- new_explore_dataset(path)
+  expect_identical(eds_detection_limit_source(computed), "computed (prolfqua 1.8 rule)")
+
+  write_record(dir, list(build_model_step(0.416, 1.9)))
+  eds <- new_explore_dataset(path)
+  expect_equal(eds_detection_limit(eds), 0.416)
+  expect_identical(eds_detection_limit_source(eds), "supplied")
+  # Without a path (an SE object) there is no record to read
+  expect_identical(eds_detection_limit_source(new_explore_dataset(lm_impute_se())), "computed (prolfqua 1.8 rule)")
+  # Not a prolfquapp SE: left as it is
+  expect_null(
+    S4Vectors::metadata(se_with_prolfquapp_record_lod(
+      make_toy_dds(n_genes = 60, seed = 3),
+      path
+    ))$exploreDE_detection_limit
+  )
+  # Links are not looked up
+  expect_null(
+    S4Vectors::metadata(se_with_prolfquapp_record_lod(
+      lm_impute_se(),
+      "https://example.org/x.rds"
+    ))$exploreDE_detection_limit
+  )
+})
+
+test_that("the toggle's tooltip says where the LOD came from", {
+  expect_match(lod_tooltip(0.415578, "supplied"), "^Detection limit 0.416, as the analysis recorded it: ")
+  expect_match(lod_tooltip(2.247, "computed (prolfqua 1.8 rule)"), "computed by exploreDE with prolfqua 1.8's rule")
+  expect_match(lod_tooltip(2.247, NA_character_), "^Detection limit 2.247: The value the model used")
+  expect_match(lod_tooltip(NA_real_, NA_character_), "could not be computed")
 })
 
 test_that("a Multi DE record carries its dataset's detection limit", {
   eds <- new_explore_dataset(lm_impute_se())
   rec <- legacy_multi_contrast_from_eds(eds, eds$primary_contrast())
   expect_equal(rec$detectionLimit, eds_detection_limit(eds))
+  expect_identical(rec$detectionLimitSource, "computed (prolfqua 1.8 rule)")
   expect_true("estimate_type" %in% colnames(rec$seqAnno))
 })
 
@@ -207,6 +327,13 @@ test_that("the LOD point layers take the same positions as the plot's points", {
   # Only runs not quantified are drawn hollow, only those below the LOD crossed
   expect_identical(pts_layers[[2]]$alpha, pts$.lod_missing)
   expect_identical(pts_layers[[3]]$alpha, pts$.lod_below)
+})
+
+test_that("the caption does not say what the model did with runs below the LOD", {
+  pts <- lod_plot_data(lod_melt(), 2.247)
+  caption <- lod_layers(pts, 2.247, "G_")[[length(lod_layers(pts, 2.247, "G_"))]]$caption
+  expect_match(caption, "The value the model used\nfor runs without a measurement")
+  expect_no_match(caption, "raised|instead", perl = TRUE)
 })
 
 test_that("the LOD is drawn only on its own scale", {

@@ -2,18 +2,22 @@
 # Imputed estimates and the detection limit (prolfqua lm_impute)
 #
 # prolfquapp >= 2.11 fits `lm_impute`: For a protein missing from a whole
-# group, the missing runs are filled with a detection limit (LOD), measured
-# values below it are raised to it, the variance is borrowed from the fitted
-# proteins, and the model is refitted. The DE table's `estimate_type` says
-# which rows ("observed" or "lod_imputed"); `modelName` is "lm_impute" on every
-# row. Older prolfqua named the model per row instead
-# ("Linear_Model_moderated" / "Imputed_Mean_moderated").
+# group, the missing runs are filled with a detection limit (LOD), the
+# variance is borrowed from the fitted proteins, and the model is refitted.
+# What happens to measured values below the LOD depends on the prolfqua
+# version (raised to it before 1.17.1, unchanged since), so nothing here says
+# either. The DE table's `estimate_type` says which rows ("observed" or
+# "lod_imputed"); `modelName` is "lm_impute" on every row. Older prolfqua named
+# the model per row instead ("Linear_Model_moderated" /
+# "Imputed_Mean_moderated").
 #
-# The LOD is computed as prolfqua does (`.lod_from_group_stats()`, via
-# `MissingHelpers$get_lod()`, prob = 0.5), so the boxplots show the value the
-# model used. prolfqua's `imputedData` assay follows another rule (a weighted
-# mean of the measured values and the LOD, and no raising to the LOD), so it is
-# never plotted as what the model used.
+# The LOD shown is the one the model used: The value a file stores (supplied
+# to build_explore_h5ad(), or the `build_model` step's `lod` in the analysis
+# record prolfquapp >= 2.13 writes next to its results), else computed with
+# prolfqua 1.8's rule (`.lod_from_group_stats()`, prob = 0.5), the rule of
+# prolfquapp 2.11-2.12. prolfqua 1.14 changed the rule, so a computed LOD is
+# right only for those versions. prolfqua's `imputedData` assay is never
+# plotted as what the model used.
 # =============================================================================
 
 #' Which rows of a DE table are imputed estimates
@@ -55,8 +59,9 @@ de_estimate_label <- function(x) {
   out
 }
 
-#' Detection limit, as prolfqua computes it
+#' Detection limit, as prolfqua 1.8 computes it
 #'
+#' The rule of prolfquapp 2.11-2.12 (prolfqua 1.8); prolfqua 1.14 changed it.
 #' Per feature and group: the number of measured runs, the number of runs,
 #' and the mean of the measured values. Of the cells measured in at least one
 #' run but not all (or in exactly one), those with the fewest measured runs
@@ -96,6 +101,26 @@ detection_limit_lod <- function(values, groups, prob = 0.5) {
   unname(stats::quantile(means[fewest], probs = prob, na.rm = TRUE))
 }
 
+# Where a detection limit came from (uns$de[<slot>]$detection_limit_source).
+LOD_SOURCE_SUPPLIED <- "supplied"
+LOD_SOURCE_COMPUTED <- "computed (prolfqua 1.8 rule)"
+
+# The contrast whose LOD a dataset shows: `contrast` when it has imputed
+# estimates, else the first contrast that has; NULL when none has.
+.eds_lod_contrast <- function(eds, contrast = NULL) {
+  if (!identical(eds$omics_class(), "proteomics") || !eds$has_de()) {
+    return(NULL)
+  }
+  cns <- eds$contrasts()
+  cns <- c(intersect(contrast, cns), setdiff(cns, contrast))
+  for (cn in cns) {
+    if (eds$has_imputed(cn)) {
+      return(cn)
+    }
+  }
+  NULL
+}
+
 #' The detection limit to show for a dataset
 #'
 #' prolfqua fits all contrasts of a DEA in one model, so they share one LOD.
@@ -106,29 +131,111 @@ detection_limit_lod <- function(values, groups, prob = 0.5) {
 #' @return The LOD, or `NA` when no contrast has imputed estimates.
 #' @noRd
 eds_detection_limit <- function(eds, contrast = NULL) {
-  if (!identical(eds$omics_class(), "proteomics") || !eds$has_de()) {
-    return(NA_real_)
-  }
-  cns <- eds$contrasts()
-  cns <- c(intersect(contrast, cns), setdiff(cns, contrast))
-  for (cn in cns) {
-    if (eds$has_imputed(cn)) {
-      return(eds$detection_limit(cn))
-    }
-  }
-  NA_real_
+  cn <- .eds_lod_contrast(eds, contrast)
+  if (is.null(cn)) NA_real_ else eds$detection_limit(cn)
 }
 
-#' The values the lm_impute model used
-#'
-#' Missing runs at the LOD, measured values below it raised to it
-#' (`prolfqua:::.impute_one_protein()`).
-#' @param x Values of one feature.
-#' @param lod The detection limit.
-#' @return `x` with `NA` and values below `lod` set to `lod`.
+#' Where the detection limit shown for a dataset came from
+#' @inheritParams eds_detection_limit
+#' @return `"supplied"`, `"computed (prolfqua 1.8 rule)"`, or `NA`.
 #' @noRd
-detection_limit_model_values <- function(x, lod) {
-  pmax(ifelse(is.na(x), lod, x), lod)
+eds_detection_limit_source <- function(eds, contrast = NULL) {
+  cn <- .eds_lod_contrast(eds, contrast)
+  if (is.null(cn)) NA_character_ else eds$detection_limit_source(cn)
+}
+
+#' Tooltip of the "Show detection limit" toggle
+#' @param lod The detection limit, or `NA`.
+#' @param source Where it came from (`eds_detection_limit_source()`).
+#' @return One string.
+#' @noRd
+lod_tooltip <- function(lod, source) {
+  if (is.na(lod)) {
+    return("The detection limit could not be computed for this dataset.")
+  }
+  from <- switch(
+    source %||% NA_character_,
+    supplied = "as the analysis recorded it",
+    "computed (prolfqua 1.8 rule)" = "computed by exploreDE with prolfqua 1.8's rule (prolfquapp 2.11\u20132.12)",
+    if (is.na(source)) "" else source
+  )
+  paste0(
+    "Detection limit ",
+    format(round(lod, 3), nsmall = 3),
+    if (nzchar(from)) paste0(", ", from),
+    ": The value the model used for runs without a measurement."
+  )
+}
+
+# ---- prolfquapp analysis record --------------------------------------------------
+
+#' The detection limit a prolfquapp analysis recorded
+#'
+#' prolfquapp >= 2.13 writes `DE_<wu>_analysis_record.json` next to its
+#' results. The `build_model` step's `args$lod` is the LOD the model used, on
+#' the `transformedData` scale (`args$lod_spread` its spread, prolfqua >= 1.20).
+#'
+#' @param dir The results directory.
+#' @return `list(value, lod_spread, file)` from the last `build_model` step with
+#'   a number as `lod`, or `NULL`: No record (prolfquapp <= 2.12), several
+#'   records, an unreadable one, or no such step.
+#' @noRd
+prolfquapp_record_lod <- function(dir) {
+  files <- list.files(dir, pattern = "^DE_.*_analysis_record\\.json$", full.names = TRUE)
+  if (length(files) != 1L) {
+    return(NULL)
+  }
+  rec <- tryCatch(jsonlite::read_json(files, simplifyVector = FALSE), error = function(e) NULL)
+  steps <- Filter(.is_lod_step, if (is.list(rec$steps)) rec$steps)
+  if (!length(steps)) {
+    return(NULL)
+  }
+  args <- steps[[length(steps)]]$args
+  list(
+    value = as.numeric(args$lod),
+    lod_spread = if (.one_finite_number(args$lod_spread)) as.numeric(args$lod_spread) else NA_real_,
+    file = basename(files)
+  )
+}
+
+.one_finite_number <- function(v) is.numeric(v) && length(v) == 1L && is.finite(v)
+
+# A `build_model` step of the analysis record that recorded a detection limit.
+.is_lod_step <- function(step) {
+  is.list(step) && identical(step$call, "build_model") && .one_finite_number(step$args$lod)
+}
+
+# The directory next to a local file or directory `path`, or NULL for a link
+# or anything not on disk.
+.local_dir_of <- function(path) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || grepl("^[A-Za-z][A-Za-z0-9+.-]*://", path)) {
+    return(NULL)
+  }
+  dir <- if (dir.exists(path)) path else dirname(path)
+  if (dir.exists(dir)) dir
+}
+
+#' Add the recorded detection limit to a prolfquapp SummarizedExperiment
+#'
+#' When the SE was read from `path` (a local `SummarizedExperiment.rds` or
+#' `AnnData.h5ad`) and an analysis record sits next to it, its LOD goes into
+#' `metadata(se)$exploreDE_detection_limit`, where the proteomics backend
+#' takes it as a supplied detection limit.
+#' @param se The SE.
+#' @param path Where it was read from; links and anything not a local file or
+#'   directory leave `se` as it is.
+#' @return `se`.
+#' @noRd
+se_with_prolfquapp_record_lod <- function(se, path) {
+  dir <- .local_dir_of(path)
+  if (is.null(dir) || !any(grepl("^constrast_", names(SummarizedExperiment::rowData(se))))) {
+    return(se)
+  }
+  lod <- prolfquapp_record_lod(dir)
+  if (!is.null(lod)) {
+    S4Vectors::metadata(se)$exploreDE_detection_limit <- c(lod, source = LOD_SOURCE_SUPPLIED)
+  }
+  se
 }
 
 # ---- boxplots -----------------------------------------------------------------
@@ -201,8 +308,9 @@ lod_quantified_labels <- function(pts, group_col, lod, value = "Counts", fixed_y
 #' Layers that show the detection limit on a boxplot
 #'
 #' A dashed line at the LOD labelled "Detection limit", each run not quantified
-#' as a hollow point at the LOD, a cross on each run measured below the LOD (the
-#' model used the LOD instead), and "x/n" quantified runs under each group. The
+#' as a hollow point at the LOD, a cross on each run measured below the LOD, and
+#' "x/n" quantified runs under each group. Nothing says what the model did with
+#' the runs below the LOD: That depends on the prolfqua version. The
 #' point layers take the same beeswarm settings and data as the plot's own
 #' points (draw those from `pts` too), so they land on the same positions.
 #'
@@ -269,7 +377,7 @@ lod_layers <- function(
     } else {
       swarm(".lod_missing", fill = "white", colour = "black", stroke = stroke)
     },
-    # Runs measured below the LOD: a cross, since the model used the LOD.
+    # Runs measured below the LOD: a cross.
     swarm(".lod_below", shape = 4, colour = "black", stroke = max(stroke, 0.8)),
     ggplot2::geom_text(
       data = labels,
@@ -283,9 +391,9 @@ lod_layers <- function(
       caption = paste0(
         "Dashed line: Detection limit (",
         format(round(lod, 3), nsmall = 3),
-        ").\n",
+        "): The value the model used\nfor runs without a measurement.\n",
         "Hollow points: Not quantified, shown at the limit.\n",
-        "Crosses: Measured below the limit; the model used the limit instead.\n",
+        "Crosses: Measured below the limit.\n",
         "Below each group: Runs quantified."
       )
     )

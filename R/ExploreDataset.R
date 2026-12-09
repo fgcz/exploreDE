@@ -209,8 +209,9 @@ ExploreDataset <- R6::R6Class(
       any(vapply(cns, function(cn) any(de_is_imputed(self$de(cn))), logical(1)))
     },
     #' @description Detection limit of a contrast's imputed estimates (prolfqua `lm_impute`): The value the file
-    #'   stores, else computed as prolfqua does on the `intensities` assay over the contrast's factor (cached
-    #'   per factor). `NA` when the contrast has no imputed estimates or it cannot be computed.
+    #'   stores (supplied to [build_explore_h5ad()], or recorded by prolfquapp >= 2.13), else computed with
+    #'   prolfqua 1.8's rule on the `intensities` assay over the contrast's factor (cached per factor). `NA`
+    #'   when the contrast has no imputed estimates or it cannot be computed.
     #' @param contrast Contrast name, one of `contrasts()`.
     detection_limit = function(contrast) {
       stopifnot(contrast %in% self$contrasts())
@@ -218,8 +219,8 @@ ExploreDataset <- R6::R6Class(
         return(NA_real_)
       }
       cm <- self$contrast_meta(contrast)
-      stored <- cm[["detection_limit"]]
-      if (is.numeric(stored) && length(stored) == 1L && !is.na(stored)) {
+      stored <- private$.stored_detection_limit(cm)
+      if (!is.na(stored)) {
         return(stored)
       }
       f <- cm[["factor_name"]] %||% self$primary_grouping()
@@ -237,6 +238,21 @@ ExploreDataset <- R6::R6Class(
         values <- self$assay("intensities")
         detection_limit_lod(values, smp[colnames(values), f])
       })
+    },
+    #' @description Where `detection_limit()` came from: `"supplied"` (given to [build_explore_h5ad()], or
+    #'   recorded by prolfquapp >= 2.13), `"computed (prolfqua 1.8 rule)"`, or `NA` when there is none.
+    #' @param contrast Contrast name, one of `contrasts()`.
+    detection_limit_source = function(contrast) {
+      if (is.na(self$detection_limit(contrast))) {
+        return(NA_character_)
+      }
+      cm <- self$contrast_meta(contrast)
+      if (is.na(private$.stored_detection_limit(cm))) {
+        return(LOD_SOURCE_COMPUTED)
+      }
+      # Files written before the source was recorded stored a computed LOD.
+      src <- cm[["detection_limit_source"]]
+      if (is.character(src) && length(src) == 1L && !is.na(src)) src else LOD_SOURCE_COMPUTED
     },
 
     # Does any contrast carry a usable RAW p-value? FALSE for FDR-only producers
@@ -428,6 +444,11 @@ ExploreDataset <- R6::R6Class(
         assign(key, compute(), envir = private$.cache)
       }
       get(key, envir = private$.cache, inherits = FALSE)
+    },
+    # The detection limit a contrast's metadata stores, or NA.
+    .stored_detection_limit = function(cm) {
+      v <- cm[["detection_limit"]]
+      if (is.numeric(v) && length(v) == 1L && is.finite(v)) as.numeric(v) else NA_real_
     }
   )
 )

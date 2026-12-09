@@ -70,7 +70,9 @@
 # For SAINT, reference_group stays a single level (the boxplot bracket and the
 # Multi DE design take it as one), so it is NA when the controls are pooled
 # from several levels; reference_groups lists every control level.
-.se_proteomics_contrast_meta <- function(contrasts, factor1, saint, saint_controls) {
+# `lod` is metadata(se)$exploreDE_detection_limit (a recorded detection limit,
+# se_with_prolfquapp_record_lod()), or NULL.
+.se_proteomics_contrast_meta <- function(contrasts, factor1, saint, saint_controls, lod = NULL) {
   saint_ref <- if (length(saint_controls) == 1L) saint_controls else NA_character_
   stats::setNames(
     lapply(contrasts, function(cn) {
@@ -84,7 +86,9 @@
         thresholds = list(fdr = 0.05, log2fc = 1),
         # SAINT carries a second, display-only significance axis (SaintScore,
         # high = significant); mirrors the h5ad backend's score label.
-        score_label = if (saint) "SaintScore" else NULL
+        score_label = if (saint) "SaintScore" else NULL,
+        detection_limit = if (!saint) lod$value,
+        detection_limit_source = if (!saint && !is.null(lod$value)) lod$source %||% LOD_SOURCE_SUPPLIED
       )
     }),
     contrasts
@@ -251,7 +255,8 @@ ExploreDatasetSE_Proteomics <- R6::R6Class(
           contrasts,
           factor1,
           saint,
-          .se_saint_reference(cd, factor1, saint)
+          .se_saint_reference(cd, factor1, saint),
+          S4Vectors::metadata(se)$exploreDE_detection_limit
         ),
         de_display_extras = if (saint) "SaintScore" else character(),
         enrichment_kinds = character(),

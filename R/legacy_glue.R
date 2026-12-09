@@ -193,7 +193,8 @@ legacy_multi_contrast_from_eds <- function(eds, contrast, counts = multi_count_l
     contrastLabel = eds$contrast_display(contrast),
     # prolfqua lm_impute: The dataset's detection limit, on countList$intensities
     # (NA without imputed estimates); the multi-boxplot can show it.
-    detectionLimit = eds_detection_limit(eds, contrast)
+    detectionLimit = eds_detection_limit(eds, contrast),
+    detectionLimitSource = eds_detection_limit_source(eds, contrast)
   )
 
   # ---- enrichment (nested ont -> sig / ont, with Label) -------------------

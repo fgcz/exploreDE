@@ -93,7 +93,8 @@ new_explore_dataset <- function(input) {
   ) {
     adata <- if (inherits(input, "AbstractAnnData")) input else .h5ad_read(input)
     if (is_prolfquapp_anndata(adata)) {
-      return(new_explore_dataset(se_from_prolfquapp_anndata(adata)))
+      # prolfquapp >= 2.13 records its detection limit next to the file.
+      return(new_explore_dataset(se_with_prolfquapp_record_lod(se_from_prolfquapp_anndata(adata), input)))
     }
     return(ExploreDatasetH5AD$new(adata))
   }
@@ -115,7 +116,7 @@ new_explore_dataset <- function(input) {
   se <- if (inherits(input, "SummarizedExperiment")) {
     input
   } else if (is.character(input) && length(input) == 1L) {
-    eds_load_se(input)
+    se_with_prolfquapp_record_lod(eds_load_se(input), input)
   } else {
     stop("Unrecognised input for new_explore_dataset()")
   }

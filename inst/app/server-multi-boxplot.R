@@ -156,10 +156,13 @@ multiBoxplotLOD <- reactive({
 output$multiBoxplotShowLODUI <- renderUI({
   req(!is.na(multiBoxplotLOD()))
   tagList(
-    checkboxInput(
-      inputId = "multiBoxplotShowLOD",
-      label = "Show detection limit",
-      value = restore_default("multiBoxplotShowLOD", FALSE)
+    tagAppendAttributes(
+      checkboxInput(
+        inputId = "multiBoxplotShowLOD",
+        label = "Show detection limit",
+        value = restore_default("multiBoxplotShowLOD", FALSE)
+      ),
+      title = lod_tooltip(multiBoxplotLOD(), multiBoxplotDataReactive()$detectionLimitSource)
     ),
     uiOutput("multiBoxplotLODNote")
   )

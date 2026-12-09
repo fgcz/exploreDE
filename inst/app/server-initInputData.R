@@ -273,9 +273,11 @@ read_pstore_se <- function(dataDir) {
       on.exit(unlink(path), add = TRUE)
       utils::download.file(dataDir, path, mode = "wb", quiet = TRUE)
     }
-    return(se_from_prolfquapp_anndata(.h5ad_read(path)))
+    # prolfquapp >= 2.13 records its detection limit next to the file (local
+    # files only: A link has no directory to look in).
+    return(se_with_prolfquapp_record_lod(se_from_prolfquapp_anndata(.h5ad_read(path)), dataDir))
   }
-  if (is_url(dataDir)) readRDS(url(dataDir)) else readRDS(dataDir)
+  if (is_url(dataDir)) readRDS(url(dataDir)) else se_with_prolfquapp_record_lod(readRDS(dataDir), dataDir)
 }
 
 # Load a SUSHI SE (proteomics or genomics) from a resolved dataDir.

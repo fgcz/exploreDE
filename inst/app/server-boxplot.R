@@ -182,11 +182,18 @@ output$boxplotShowLODUI <- renderUI({
   if (!.lodOffered) {
     return(NULL)
   }
+  # The tooltip says which value is drawn and where it came from (supplied by
+  # the analysis, or computed by exploreDE). Not reactive on the contrast: The
+  # toggle would be redrawn, and the contrasts of a DEA share one LOD.
+  contrast <- isolate(selectedContrast())
   tagList(
-    checkboxInput(
-      inputId = "boxplotShowLOD",
-      label = "Show detection limit",
-      value = restore_default("boxplotShowLOD", FALSE)
+    tagAppendAttributes(
+      checkboxInput(
+        inputId = "boxplotShowLOD",
+        label = "Show detection limit",
+        value = restore_default("boxplotShowLOD", FALSE)
+      ),
+      title = lod_tooltip(eds_detection_limit(eds, contrast), eds_detection_limit_source(eds, contrast))
     ),
     uiOutput("boxplotLODNote")
   )

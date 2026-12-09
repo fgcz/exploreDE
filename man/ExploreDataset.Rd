@@ -73,6 +73,7 @@ try(ExploreDataset$new())
     \item \href{#method-ExploreDataset-de_display_extras}{\code{ExploreDataset$de_display_extras()}}
     \item \href{#method-ExploreDataset-has_imputed}{\code{ExploreDataset$has_imputed()}}
     \item \href{#method-ExploreDataset-detection_limit}{\code{ExploreDataset$detection_limit()}}
+    \item \href{#method-ExploreDataset-detection_limit_source}{\code{ExploreDataset$detection_limit_source()}}
     \item \href{#method-ExploreDataset-has_pvalue}{\code{ExploreDataset$has_pvalue()}}
     \item \href{#method-ExploreDataset-enrichment_kinds}{\code{ExploreDataset$enrichment_kinds()}}
     \item \href{#method-ExploreDataset-enrichment}{\code{ExploreDataset$enrichment()}}
@@ -701,11 +702,32 @@ empty by default.
 \if{latex}{\out{\hypertarget{method-ExploreDataset-detection_limit}{}}}
 \subsection{\code{ExploreDataset$detection_limit()}}{
   Detection limit of a contrast's imputed estimates (prolfqua \code{lm_impute}): The value the file
-stores, else computed as prolfqua does on the \code{intensities} assay over the contrast's factor (cached
-per factor). \code{NA} when the contrast has no imputed estimates or it cannot be computed.
+stores (supplied to \code{\link[=build_explore_h5ad]{build_explore_h5ad()}}, or recorded by prolfquapp >= 2.13), else computed with
+prolfqua 1.8's rule on the \code{intensities} assay over the contrast's factor (cached per factor). \code{NA}
+when the contrast has no imputed estimates or it cannot be computed.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ExploreDataset$detection_limit(contrast)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{contrast}}{Contrast name, one of \code{contrasts()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ExploreDataset-detection_limit_source"></a>}}
+\if{latex}{\out{\hypertarget{method-ExploreDataset-detection_limit_source}{}}}
+\subsection{\code{ExploreDataset$detection_limit_source()}}{
+  Where \code{detection_limit()} came from: \code{"supplied"} (given to \code{\link[=build_explore_h5ad]{build_explore_h5ad()}}, or
+recorded by prolfquapp >= 2.13), \code{"computed (prolfqua 1.8 rule)"}, or \code{NA} when there is none.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ExploreDataset$detection_limit_source(contrast)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

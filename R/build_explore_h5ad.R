@@ -651,9 +651,10 @@
 }
 
 # The detection limit of each contrast with imputed estimates (prolfqua
-# lm_impute), computed as prolfqua does on the intensities layer over the
-# contrast's factor, and stored in uns$de[<slot>]$detection_limit so the app
-# need not compute it (spec section 7.3).
+# lm_impute) that was not supplied in `contrasts`: Computed with prolfqua 1.8's
+# rule on the intensities layer over the contrast's factor, and stored in
+# uns$de[<slot>]$detection_limit with its source, so the app need not compute
+# it (spec section 7.3).
 .assemble_detection_limits <- function(uns_de, varm, layers, obs) {
   m <- layers[["intensities"]]
   if (is.null(m)) {
@@ -662,12 +663,13 @@
   lod_of <- .lod_by_factor(m, obs)
   for (slot in names(uns_de)) {
     tab <- varm[[paste0("de_", slot)]]
-    if (is.null(tab) || !any(de_is_imputed(tab))) {
+    if (!is.null(uns_de[[slot]]$detection_limit) || is.null(tab) || !any(de_is_imputed(tab))) {
       next
     }
     lod <- lod_of(uns_de[[slot]]$factor_used)
     if (!is.na(lod)) {
       uns_de[[slot]]$detection_limit <- lod
+      uns_de[[slot]]$detection_limit_source <- LOD_SOURCE_COMPUTED
     }
   }
   uns_de
@@ -779,8 +781,23 @@
   lapply(th, as.numeric)
 }
 
+# The detection limit of a `contrasts` entry: NULL, or one finite number.
+.contrast_entry_lod <- function(cn, lod) {
+  if (is.null(lod)) {
+    return(NULL)
+  }
+  if (!is.numeric(lod) || length(lod) != 1L || !is.finite(lod)) {
+    stop(sprintf(
+      "build_explore_h5ad: contrasts$%s$detection_limit must be one finite number, on the scale of the intensities",
+      cn
+    ))
+  }
+  as.numeric(lod)
+}
+
 # Checks the `contrasts` argument against `de` and the factors, and returns
-# each entry as list(factor_used, test, reference, model, thresholds).
+# each entry as list(factor_used, test, reference, model, thresholds,
+# detection_limit).
 # nolint start: cyclocomp_linter. One check per field, each with its message.
 .check_contrasts <- function(contrasts, de, obs, factor_prefixed) {
   if (is.null(contrasts)) {
@@ -799,10 +816,10 @@
   out <- list()
   for (cn in names(contrasts)) {
     e <- contrasts[[cn]]
-    bad_keys <- setdiff(names(e), c("factor", "test", "reference", "model", "thresholds"))
+    bad_keys <- setdiff(names(e), c("factor", "test", "reference", "model", "thresholds", "detection_limit"))
     if (!is.list(e) || length(bad_keys)) {
       stop(sprintf(
-        "build_explore_h5ad: contrasts$%s must be list(factor, test, reference, model, thresholds)%s",
+        "build_explore_h5ad: contrasts$%s must be list(factor, test, reference, model, thresholds, detection_limit)%s",
         cn,
         if (length(bad_keys)) sprintf("; unknown: %s", paste(bad_keys, collapse = ", ")) else ""
       ))
@@ -825,7 +842,8 @@
       test = e$test,
       reference = ref,
       model = e$model,
-      thresholds = .contrast_entry_thresholds(cn, e$thresholds)
+      thresholds = .contrast_entry_thresholds(cn, e$thresholds),
+      detection_limit = .contrast_entry_lod(cn, e$detection_limit)
     )
   }
   out
@@ -871,6 +889,11 @@
   }
   if (!is.null(spec$thresholds)) {
     meta$thresholds <- spec$thresholds
+  }
+  # A supplied detection limit wins: .assemble_detection_limits() leaves it.
+  if (!is.null(spec$detection_limit)) {
+    meta$detection_limit <- spec$detection_limit
+    meta$detection_limit_source <- LOD_SOURCE_SUPPLIED
   }
   meta
 }
@@ -1261,14 +1284,21 @@
 #' @param contrasts Optional: What each contrast of `de` compares, so that its
 #'   name can be anything (e.g. `WT_vs_KO_limma` and `WT_vs_KO_SAINT`, two
 #'   methods for the same groups). A list keyed by contrast name, each entry
-#'   `list(factor = , test = , reference = , model = , thresholds = )`:
+#'   `list(factor = , test = , reference = , model = , thresholds = ,
+#'   detection_limit = )`:
 #'   `test` and `reference` are levels of the `coldata` column `factor` (left
 #'   out, the factor holding both is used); `reference` may list several
 #'   levels, the pooled controls of SAINTexpress. `model` (optional) names the
 #'   method, shown with the contrast in the app, e.g. `"limma"` or
 #'   `"SAINTexpress"`. `thresholds` (optional) is `list(fdr = , log2fc = )`:
 #'   The cut-offs at which this contrast's features count as up or down for
-#'   pathway analysis (default FDR 0.05, |log2FC| 0). Contrasts not listed
+#'   pathway analysis (default FDR 0.05, |log2FC| 0). `detection_limit`
+#'   (optional, proteomics) is the detection limit the model used for runs
+#'   without a measurement (prolfqua `lm_impute`), one number on the scale of
+#'   the intensities, e.g. the `build_model` step's `lod` in prolfquapp's
+#'   `DE_*_analysis_record.json`. It is stored as given; without it, a contrast
+#'   with imputed estimates gets one computed with prolfqua 1.8's rule (right
+#'   for prolfquapp 2.11-2.12 only). Contrasts not listed
 #'   must be named `<test>_vs_<reference>`, as without `contrasts`. Contrast
 #'   names are stored lower-cased, with every run of other characters than
 #'   letters and numbers turned into `_`, so they must stay distinct after that.
