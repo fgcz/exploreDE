@@ -206,14 +206,20 @@ readable by every HDF5 reader, Python <code>anndata</code> included) or <code>"n
 <dd><p>Optional: What each contrast of <code>de</code> compares, so that its
 name can be anything (e.g. <code>WT_vs_KO_limma</code> and <code>WT_vs_KO_SAINT</code>, two
 methods for the same groups). A list keyed by contrast name, each entry
-<code>list(factor = , test = , reference = , model = , thresholds = )</code>:
+<code>list(factor = , test = , reference = , model = , thresholds = , detection_limit = )</code>:
 <code>test</code> and <code>reference</code> are levels of the <code>coldata</code> column <code>factor</code> (left
 out, the factor holding both is used); <code>reference</code> may list several
 levels, the pooled controls of SAINTexpress. <code>model</code> (optional) names the
 method, shown with the contrast in the app, e.g. <code>"limma"</code> or
 <code>"SAINTexpress"</code>. <code>thresholds</code> (optional) is <code>list(fdr = , log2fc = )</code>:
 The cut-offs at which this contrast's features count as up or down for
-pathway analysis (default FDR 0.05, |log2FC| 0). Contrasts not listed
+pathway analysis (default FDR 0.05, |log2FC| 0). <code>detection_limit</code>
+(optional, proteomics) is the detection limit the model used for runs
+without a measurement (prolfqua <code>lm_impute</code>), one number on the scale of
+the intensities, e.g. the <code>build_model</code> step's <code>lod</code> in prolfquapp's
+<code>DE_*_analysis_record.json</code>. It is stored as given; without it, a contrast
+with imputed estimates gets one computed with prolfqua 1.8's rule (right
+for prolfquapp 2.11-2.12 only). Contrasts not listed
 must be named <code>&lt;test&gt;_vs_&lt;reference&gt;</code>, as without <code>contrasts</code>. Contrast
 names are stored lower-cased, with every run of other characters than
 letters and numbers turned into <code>_</code>, so they must stay distinct after that.</p></dd>

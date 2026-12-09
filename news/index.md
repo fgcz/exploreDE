@@ -69,21 +69,38 @@
   - New “Show detection limit” on the Boxplots and the Multi DE boxplot,
     offered when a contrast has imputed estimates. It draws the
     detection limit as a dashed line, each run not quantified as a
-    hollow point on it, a cross on each run measured below it (the model
-    used the limit instead), and the runs quantified under each group
-    (“1/2”). It is drawn on the intensities the model used, without
-    Z-scores or batch correction. “Not quantified”, not “not detected”:
-    prolfquapp also drops quantities below a floor (Spectronaut
-    precursor quantities below 4).
-  - The detection limit is read from the file if it has one, else
-    computed as prolfqua computes it (`.lod_from_group_stats()`,
-    `prob = 0.5`), on the intensities over the contrast’s factor, once
-    per dataset: 2.247 and 2.617 on the two normalisations of workunits
-    356036 and 356038, matching the fold changes of their imputed
-    proteins. `imputedData` is never shown as what the model used.
+    hollow point on it, a cross on each run measured below it, and the
+    runs quantified under each group (“1/2”). It is drawn on the
+    intensities the model used, without Z-scores or batch correction.
+    “Not quantified”, not “not detected”: prolfquapp also drops
+    quantities below a floor (Spectronaut precursor quantities below 4).
+  - The detection limit is the one the model used. A value the analysis
+    recorded wins: prolfquapp ≥ 2.13 writes it to
+    `DE_<workunit>_analysis_record.json` (the `build_model` step’s
+    `lod`), and exploreDE reads it from next to an `AnnData.h5ad` or
+    `SummarizedExperiment.rds` opened from a path. Without the record
+    (prolfquapp 2.11–2.12) it is computed with prolfqua 1.8’s rule
+    (`.lod_from_group_stats()`, `prob = 0.5`) on the intensities over
+    the contrast’s factor, once per dataset: 2.247 and 2.617 on the two
+    normalisations of workunits 356036 and 356038, matching the fold
+    changes of their imputed proteins. prolfqua 1.14 changed the rule,
+    so a computed LOD would be wrong for newer results: On a prolfquapp
+    2.13 / prolfqua 1.21 run of the same data (robscale), the recorded
+    LOD is 0.416 and the 1.8 rule gives 1.687. The toggle’s tooltip
+    gives the value and where it came from. `imputedData` is never shown
+    as what the model used.
+  - The text does not say what the model did with runs measured below
+    the limit, as that depends on the prolfqua version (raised to the
+    limit before 1.17.1, unchanged since). The caption reads “The value
+    the model used for runs without a measurement”.
   - [`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md)
     keeps `estimate_type` in the DE table and stores the detection limit
-    in `uns["de"][<slot>]["detection_limit"]` (spec sections 5 and 7.3).
+    in `uns["de"][<slot>]["detection_limit"]`, with
+    `detection_limit_source` (spec sections 5 and 7.3). New
+    `contrasts = list(<name> = list(..., detection_limit = ))`: The LOD
+    the model used (e.g. from the analysis record), stored as given
+    (source `"supplied"`) instead of a computed one
+    (`"computed (prolfqua 1.8 rule)"`).
   - prolfquapp ≥ 2.11 `AnnData.h5ad` files open (their `varm` entries
     are data frames). exploreDE stopped on them with “varm matrix has N
     columns but varm_columns names 0”.

@@ -104,6 +104,8 @@ return an object inheriting from `ExploreDataset`.
 
 - [`ExploreDataset$detection_limit()`](#method-ExploreDataset-detection_limit)
 
+- [`ExploreDataset$detection_limit_source()`](#method-ExploreDataset-detection_limit_source)
+
 - [`ExploreDataset$has_pvalue()`](#method-ExploreDataset-has_pvalue)
 
 - [`ExploreDataset$enrichment_kinds()`](#method-ExploreDataset-enrichment_kinds)
@@ -671,14 +673,36 @@ other than `"observed"` (prolfqua \>= 2.11), or an imputed `modelName`
 ### `ExploreDataset$detection_limit()`
 
 Detection limit of a contrast's imputed estimates (prolfqua
-`lm_impute`): The value the file stores, else computed as prolfqua does
-on the `intensities` assay over the contrast's factor (cached per
+`lm_impute`): The value the file stores (supplied to
+[`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md),
+or recorded by prolfquapp \>= 2.13), else computed with prolfqua 1.8's
+rule on the `intensities` assay over the contrast's factor (cached per
 factor). `NA` when the contrast has no imputed estimates or it cannot be
 computed.
 
 #### Usage
 
     ExploreDataset$detection_limit(contrast)
+
+#### Arguments
+
+- `contrast`:
+
+  Contrast name, one of
+  [`contrasts()`](https://rdrr.io/r/stats/contrasts.html).
+
+------------------------------------------------------------------------
+
+### `ExploreDataset$detection_limit_source()`
+
+Where `detection_limit()` came from: `"supplied"` (given to
+[`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md),
+or recorded by prolfquapp \>= 2.13), `"computed (prolfqua 1.8 rule)"`,
+or `NA` when there is none.
+
+#### Usage
+
+    ExploreDataset$detection_limit_source(contrast)
 
 #### Arguments
 

@@ -157,7 +157,7 @@ build_explore_h5ad(
   Optional: What each contrast of `de` compares, so that its name can be
   anything (e.g. `WT_vs_KO_limma` and `WT_vs_KO_SAINT`, two methods for
   the same groups). A list keyed by contrast name, each entry
-  `list(factor = , test = , reference = , model = , thresholds = )`:
+  `list(factor = , test = , reference = , model = , thresholds = , detection_limit = )`:
   `test` and `reference` are levels of the `coldata` column `factor`
   (left out, the factor holding both is used); `reference` may list
   several levels, the pooled controls of SAINTexpress. `model`
@@ -165,10 +165,17 @@ build_explore_h5ad(
   `"limma"` or `"SAINTexpress"`. `thresholds` (optional) is
   `list(fdr = , log2fc = )`: The cut-offs at which this contrast's
   features count as up or down for pathway analysis (default FDR 0.05,
-  \|log2FC\| 0). Contrasts not listed must be named
-  `<test>_vs_<reference>`, as without `contrasts`. Contrast names are
-  stored lower-cased, with every run of other characters than letters
-  and numbers turned into `_`, so they must stay distinct after that.
+  \|log2FC\| 0). `detection_limit` (optional, proteomics) is the
+  detection limit the model used for runs without a measurement
+  (prolfqua `lm_impute`), one number on the scale of the intensities,
+  e.g. the `build_model` step's `lod` in prolfquapp's
+  `DE_*_analysis_record.json`. It is stored as given; without it, a
+  contrast with imputed estimates gets one computed with prolfqua 1.8's
+  rule (right for prolfquapp 2.11-2.12 only). Contrasts not listed must
+  be named `<test>_vs_<reference>`, as without `contrasts`. Contrast
+  names are stored lower-cased, with every run of other characters than
+  letters and numbers turned into `_`, so they must stay distinct after
+  that.
 
 ## Value
 
