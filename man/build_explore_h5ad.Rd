@@ -52,7 +52,8 @@ factor (an error otherwise). Columns are recognised by the column
 dictionary (\code{inst/dictionaries/column_patterns.json}), overridable with
 \code{de_columns}. An optional extra score column (e.g. SAINTexpress's
 \code{SaintScore}) is picked up by the dictionary alone and shown for display
-under its own column name. To name contrasts freely, e.g. several methods
+under its own column name; so is SAINTexpress's \code{avgAbd}, stored as
+\code{abundance} for the Multi DE dot plot. To name contrasts freely, e.g. several methods
 for one pair of groups, state their groups in \code{contrasts}.}
 
 \item{de_columns}{Optional DE column overrides:

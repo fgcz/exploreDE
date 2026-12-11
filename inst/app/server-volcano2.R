@@ -625,7 +625,9 @@ observeEvent(
         scale_colour_manual(breaks = names(volcanoColours), values = as.character(volcanoColours))
     }
     maplot <- maplot + guides()
-    figuresDataReactive$volcanoMA <- maplot
+    # Record the labels the screen draws, for the download (repel_capture())
+    figuresDataReactive$volcanoMALabels <- new.env()
+    figuresDataReactive$volcanoMA <- repel_capture(maplot, figuresDataReactive$volcanoMALabels)
 
     # Create the volcano plot
     volcanoStatic <- ggplot(
@@ -756,7 +758,8 @@ observeEvent(
           panel.grid.minor.y = element_blank()
         )
     }
-    figuresDataReactive$volcanoStatic <- volcanoStatic
+    figuresDataReactive$volcanoStaticLabels <- new.env()
+    figuresDataReactive$volcanoStatic <- repel_capture(volcanoStatic, figuresDataReactive$volcanoStaticLabels)
 
     volcanoPlotly <- plot_ly(
       data = volcanoTableFull,
@@ -957,12 +960,13 @@ output$dlPlot_volcano <- downloadHandler(
   },
   content = function(file) {
     export_plot_standard(
-      plot_object = figuresDataReactive$volcanoStatic,
+      # The labels the screen drew, on a canvas of the screen's size (72 px/in)
+      plot_object = repel_as_drawn(figuresDataReactive$volcanoStatic, figuresDataReactive$volcanoStaticLabels),
       filename = file,
       format = input$downloadFormatVolcano,
       dpi = input$dpiVolcano,
-      width = as.numeric(input$figWidthVolcano / 80),
-      height = as.numeric(input$figHeightVolcano / 80)
+      width = as.numeric(input$figWidthVolcano) / 72,
+      height = as.numeric(input$figHeightVolcano) / 72
     )
   }
 )
@@ -972,8 +976,8 @@ output$MAPlot <- renderPlot(
     req(!is.null(figuresDataReactive$volcanoMA))
     figuresDataReactive$volcanoMA
   },
-  height = as.numeric(input$figHeightVolcano) / 1.5,
-  width = as.numeric(input$figWidthVolcano) * 1.2
+  height = function() as.numeric(input$figHeightVolcano) / 1.5,
+  width = function() as.numeric(input$figWidthVolcano) * 1.2
 )
 output$dlPlot_MA <- downloadHandler(
   filename = function() {
@@ -985,11 +989,12 @@ output$dlPlot_MA <- downloadHandler(
   },
   content = function(file) {
     export_plot_standard(
-      plot_object = figuresDataReactive$volcanoMA,
+      # As drawn on screen: The labels it drew, at its size (72 px/in)
+      plot_object = repel_as_drawn(figuresDataReactive$volcanoMA, figuresDataReactive$volcanoMALabels),
       filename = file,
       format = tolower(input$downloadFormatVolcano),
-      width = as.numeric(input$figWidthVolcano / 80),
-      height = as.numeric(input$figHeightVolcano / 80),
+      width = as.numeric(input$figWidthVolcano) * 1.2 / 72,
+      height = as.numeric(input$figHeightVolcano) / 1.5 / 72,
       dpi = as.numeric(input$dpiVolcano)
     )
   }

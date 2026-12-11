@@ -810,6 +810,9 @@ if (!is.null(dataUrl)) {
 figuresDataReactive <- reactiveValues(
   "volcanoStatic" = NULL,
   "volcanoMA" = NULL,
+  # Labels the volcano and MA plots drew on screen (repel_capture())
+  "volcanoStaticLabels" = NULL,
+  "volcanoMALabels" = NULL,
   "volcanoPlotly" = NULL,
   "heatmapDEFeatures" = NULL,
   "heatmapCustom" = NULL,

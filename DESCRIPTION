@@ -83,6 +83,7 @@ Imports:
   stats,
   utils,
   grDevices,
+  grid,
   graphics
 Suggests:
   BiocManager,
