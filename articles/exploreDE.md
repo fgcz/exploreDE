@@ -7,6 +7,12 @@ expression (DE) analysis and turning them into figures. It is written
 for the person who ran the experiment: the plots are point and click,
 and figures download as PDF, SVG or PNG, tables as Excel files.
 
+exploreDE fits no model and runs no test. It reads the DE and enrichment
+results a pipeline has computed, together with the counts. The counts
+are only transformed for display: normalised (size factors, FPKM, TPM),
+variance-stabilised, batch-corrected, scaled to z-scores, or ordinated.
+These transformations change the plots, never the DE results.
+
 It handles three kinds of data:
 
 - bulk RNA-seq, at gene or transcript level;
@@ -37,10 +43,10 @@ exploreDE is built on Bioconductor data structures and methods:
   or `new_explore_dataset(se)`, and AnnData files through anndataR;
   [`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md)
   takes a `SummarizedExperiment` or a `DESeqDataSet`;
-- it computes variance-stabilised counts with DESeq2 (`vst()`), removes
-  batch effects with limma (`removeBatchEffect()`), draws heatmaps with
-  ComplexHeatmap and shows clusterProfiler enrichment results with
-  enrichplot.
+- for display, it variance-stabilises counts with DESeq2 (`vst()`) and
+  removes batch effects with limma (`removeBatchEffect()`); it draws
+  heatmaps with ComplexHeatmap and plots clusterProfiler enrichment
+  results with enrichplot.
 
 Other Bioconductor packages explore expression data interactively:
 
@@ -60,9 +66,9 @@ exploreDE differs in what it opens and who it is for:
 
 - one app for RNA-seq, proteomics (protein, peptide and phosphosite
   level) and CRISPR screen results;
-- it shows DE and enrichment results that a pipeline has already
+- it reads DE and enrichment results that a pipeline has already
   computed (DESeq2, edgeR, limma, prolfqua, SAINTexpress,
-  clusterProfiler) rather than running the test itself;
+  clusterProfiler);
 - it compares the contrasts of several datasets in its Multi DE tabs;
 - its figures are point and click, for the experimenter rather than the
   analyst, and its settings are saved and restored as JSON session
@@ -75,15 +81,13 @@ install.packages("BiocManager")
 BiocManager::install("exploreDE")
 ```
 
-A few features need packages that are only suggested. Without them, the
-app hides the feature or shows plain text:
+KEGG pathway views (pathview), GLM-PCA ordination (glmpca) and formatted
+group labels such as italics and Greek letters (ggtext, gridtext) need
+packages that are only suggested. Without them, the app hides the
+feature or shows plain text. To install them with exploreDE:
 
 ``` r
-BiocManager::install(c(
-  "pathview", # KEGG pathway views
-  "glmpca", # GLM-PCA ordination
-  "ggtext", "gridtext" # formatted group labels (italics, Greek letters)
-))
+BiocManager::install("exploreDE", dependencies = TRUE)
 ```
 
 ## Starting the app
@@ -133,6 +137,11 @@ factors:
 samples on the right, with the two conditions in separate
 ellipses.](figures/ordination.png)
 
+In the demo data, the first principal component explains 83% of the
+variance and separates the five differentiated (`diff`) samples from the
+four undifferentiated (`undiff`) ones: differentiation, not replicate
+variation, dominates the expression profiles.
+
 **Heatmaps** shows the counts of the top DE features, a custom feature
 list, sample ratios, or the genes of a GO term or KEGG pathway. Counts
 can be variance-stabilised, centred or batch-corrected first:
@@ -141,12 +150,24 @@ can be variance-stabilised, centred or batch-corrected first:
 clustered, with the condition of each sample in a coloured bar
 above.](figures/heatmap.png)
 
+The 50 genes split into two blocks. Undifferentiated cells express more
+proliferation genes (MKI67, CDC20, RRM2, E2F7), and differentiated cells
+more epithelial genes (CEACAM6, S100P, KRT23, ELF3), as expected of
+cells that stop dividing as they differentiate.
+
 **Volcano Plots** shows the log2 fold change against the p-value or FDR
 of every feature, with an MA plot below. Brushing points lists them in
 the table below the plot and can add them to the feature bucket:
 
 ![The Volcano Plots tab: a volcano plot of the demo contrast, with up-
 and down-regulated genes in red and blue.](figures/volcano.png)
+
+At an FDR below 0.05 and an absolute log2 fold change above 0.5, 2,645
+of the 13,372 tested genes are higher and 2,348 lower in the
+differentiated cells. The Over-Representation Analysis tab shows what
+they share: the lower genes are enriched for cell division and DNA
+replication, the higher ones for cell adhesion and immune and
+inflammatory responses.
 
 **Save / Load Session** downloads the settings of every tab as one
 `.json` file, which restores them on the same dataset later. The file

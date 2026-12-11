@@ -78,6 +78,12 @@ Witold Wolski, Functional Genomics Center Zurich</h4>
 expression (DE) analysis and turning them into figures. It is written
 for the person who ran the experiment: the plots are point and click,
 and figures download as PDF, SVG or PNG, tables as Excel files.</p>
+<p>exploreDE fits no model and runs no test. It reads the DE and
+enrichment results a pipeline has computed, together with the counts.
+The counts are only transformed for display: normalised (size factors,
+FPKM, TPM), variance-stabilised, batch-corrected, scaled to z-scores, or
+ordinated. These transformations change the plots, never the DE
+results.</p>
 <p>It handles three kinds of data:</p>
 <ul>
 <li>bulk RNA-seq, at gene or transcript level;</li>
@@ -108,10 +114,11 @@ explains how to build a file from your own results.</p>
 <code>exploreDE(se)</code> or <code>new_explore_dataset(se)</code>, and
 AnnData files through anndataR; <code><a href="../reference/build_explore_h5ad.html">build_explore_h5ad()</a></code> takes
 a <code>SummarizedExperiment</code> or a <code>DESeqDataSet</code>;</li>
-<li>it computes variance-stabilised counts with DESeq2
-(<code>vst()</code>), removes batch effects with limma
-(<code>removeBatchEffect()</code>), draws heatmaps with ComplexHeatmap
-and shows clusterProfiler enrichment results with enrichplot.</li>
+<li>for display, it variance-stabilises counts with DESeq2
+(<code>vst()</code>) and removes batch effects with limma
+(<code>removeBatchEffect()</code>); it draws heatmaps with
+ComplexHeatmap and plots clusterProfiler enrichment results with
+enrichplot.</li>
 </ul>
 <p>Other Bioconductor packages explore expression data
 interactively:</p>
@@ -132,9 +139,9 @@ gene and region expression studies.</li>
 <ul>
 <li>one app for RNA-seq, proteomics (protein, peptide and phosphosite
 level) and CRISPR screen results;</li>
-<li>it shows DE and enrichment results that a pipeline has already
-computed (DESeq2, edgeR, limma, prolfqua, SAINTexpress, clusterProfiler)
-rather than running the test itself;</li>
+<li>it reads DE and enrichment results that a pipeline has already
+computed (DESeq2, edgeR, limma, prolfqua, SAINTexpress,
+clusterProfiler);</li>
 <li>it compares the contrasts of several datasets in its Multi DE
 tabs;</li>
 <li>its figures are point and click, for the experimenter rather than
@@ -148,14 +155,13 @@ files.</li>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
 <span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"exploreDE"</span><span class="op">)</span></span></code></pre></div>
-<p>A few features need packages that are only suggested. Without them,
-the app hides the feature or shows plain text:</p>
+<p>KEGG pathway views (pathview), GLM-PCA ordination (glmpca) and
+formatted group labels such as italics and Greek letters (ggtext,
+gridtext) need packages that are only suggested. Without them, the app
+hides the feature or shows plain text. To install them with
+exploreDE:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  <span class="st">"pathview"</span>, <span class="co"># KEGG pathway views</span></span>
-<span>  <span class="st">"glmpca"</span>, <span class="co"># GLM-PCA ordination</span></span>
-<span>  <span class="st">"ggtext"</span>, <span class="st">"gridtext"</span> <span class="co"># formatted group labels (italics, Greek letters)</span></span>
-<span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"exploreDE"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="starting-the-app">Starting the app<a class="anchor" aria-label="anchor" href="#starting-the-app"></a>
@@ -240,16 +246,31 @@ figure.</li>
 principal components (PCA), or with PCoA, NMDS or GLM-PCA, coloured and
 shaped by the sample factors:</p>
 <p><img src="figures/ordination.png" class="r-plt" alt="The Ordination tab: settings on the left, a PCA plot of the demo samples on the right, with the two conditions in separate ellipses." width="100%"></p>
+<p>In the demo data, the first principal component explains 83% of the
+variance and separates the five differentiated (<code>diff</code>)
+samples from the four undifferentiated (<code>undiff</code>) ones:
+differentiation, not replicate variation, dominates the expression
+profiles.</p>
 <p><strong>Heatmaps</strong> shows the counts of the top DE features, a
 custom feature list, sample ratios, or the genes of a GO term or KEGG
 pathway. Counts can be variance-stabilised, centred or batch-corrected
 first:</p>
 <p><img src="figures/heatmap.png" class="r-plt" alt="The Heatmaps tab: the 50 most significant genes of the demo contrast, clustered, with the condition of each sample in a coloured bar above." width="100%"></p>
+<p>The 50 genes split into two blocks. Undifferentiated cells express
+more proliferation genes (MKI67, CDC20, RRM2, E2F7), and differentiated
+cells more epithelial genes (CEACAM6, S100P, KRT23, ELF3), as expected
+of cells that stop dividing as they differentiate.</p>
 <p><strong>Volcano Plots</strong> shows the log2 fold change against the
 p-value or FDR of every feature, with an MA plot below. Brushing points
 lists them in the table below the plot and can add them to the feature
 bucket:</p>
 <p><img src="figures/volcano.png" class="r-plt" alt="The Volcano Plots tab: a volcano plot of the demo contrast, with up- and down-regulated genes in red and blue." width="100%"></p>
+<p>At an FDR below 0.05 and an absolute log2 fold change above 0.5,
+2,645 of the 13,372 tested genes are higher and 2,348 lower in the
+differentiated cells. The Over-Representation Analysis tab shows what
+they share: the lower genes are enriched for cell division and DNA
+replication, the higher ones for cell adhesion and immune and
+inflammatory responses.</p>
 <p><strong>Save / Load Session</strong> downloads the settings of every
 tab as one <code>.json</code> file, which restores them on the same
 dataset later. The file holds settings only, no data.</p>

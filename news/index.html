@@ -38,7 +38,16 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.99.0" id="explorede-0990">exploreDE 0.99.0<a class="anchor" aria-label="anchor" href="#explorede-0990"></a></h2>
-<ul><li>Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.</li>
+<ul><li>Bioconductor review (<a href="https://github.com/fgcz/exploreDE/issues/271" class="external-link">#271</a>):
+<ul><li>README and vignette install the optional packages with <code>BiocManager::install("exploreDE", dependencies = TRUE)</code>.</li>
+<li>The vignette says up front that exploreDE fits no model and runs no test, and transforms counts for display only; after each screenshot, a sentence says what the demo data shows.</li>
+<li>The landing page’s “Load your own data” box drops its BETA badge.</li>
+<li>No deprecation warnings when the app draws its plots: the Boxplots bar chart with dots used <code>aes_string()</code>, and the mean bars of both boxplot tabs and the density lines of the Ordination paired plot used <code>size</code> for line width (ggplot2), and the Volcano Plots and Contrast Scatter tabs set the widget size in <code><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout()</a></code> (plotly). The DE table no longer warns that DT ignores its row-selection argument.</li>
+<li>No other warnings either: The Multi DE bubble plot colours each pathway label by its contrast as ggtext markdown (plain labels without ggtext), instead of a colour vector that ggplot2 does not support. The volcano and MA plots label only the labelled features, and draw the fold-change threshold lines only when they lie within the axis.</li>
+<li>
+<code><a href="../reference/se_from_h5ad.html">se_from_h5ad()</a></code> has a runnable example; biocViews include Metabolomics.</li>
+</ul></li>
+<li>Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.</li>
 <li>The vignette installs exploreDE from Bioconductor (<code>BiocManager::install("exploreDE")</code>).</li>
 <li>Multi DE takes several <code>.h5ad</code> files on gStore, as it takes SUSHI result directories:
 <ul><li>

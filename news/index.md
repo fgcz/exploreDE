@@ -2,6 +2,29 @@
 
 ## exploreDE 0.99.0
 
+- Bioconductor review
+  ([\#271](https://github.com/fgcz/exploreDE/issues/271)):
+  - README and vignette install the optional packages with
+    `BiocManager::install("exploreDE", dependencies = TRUE)`.
+  - The vignette says up front that exploreDE fits no model and runs no
+    test, and transforms counts for display only; after each screenshot,
+    a sentence says what the demo data shows.
+  - The landing page’s “Load your own data” box drops its BETA badge.
+  - No deprecation warnings when the app draws its plots: the Boxplots
+    bar chart with dots used `aes_string()`, and the mean bars of both
+    boxplot tabs and the density lines of the Ordination paired plot
+    used `size` for line width (ggplot2), and the Volcano Plots and
+    Contrast Scatter tabs set the widget size in
+    [`layout()`](https://rdrr.io/r/graphics/layout.html) (plotly). The
+    DE table no longer warns that DT ignores its row-selection argument.
+  - No other warnings either: The Multi DE bubble plot colours each
+    pathway label by its contrast as ggtext markdown (plain labels
+    without ggtext), instead of a colour vector that ggplot2 does not
+    support. The volcano and MA plots label only the labelled features,
+    and draw the fold-change threshold lines only when they lie within
+    the axis.
+  - [`se_from_h5ad()`](https://fgcz.github.io/exploreDE/reference/se_from_h5ad.md)
+    has a runnable example; biocViews include Metabolomics.
 - Submitted to Bioconductor. The version restarts at 0.99.0, the number
   Bioconductor gives a new package; the changes below were developed as
   3.10.0. Witold Wolski is the maintainer.

@@ -41,11 +41,12 @@ Once it is on Bioconductor:
 BiocManager::install("exploreDE")
 ```
 
-Optional: KEGG pathway views, GLM-PCA, and formatted group labels.
-Without these packages the app hides the feature or shows plain text.
+KEGG pathway views, GLM-PCA, and formatted group labels need suggested
+packages. Without them the app hides the feature or shows plain text. To
+install them with exploreDE:
 
 ``` r
-BiocManager::install(c("pathview", "glmpca", "ggtext", "gridtext"))
+BiocManager::install("exploreDE", dependencies = TRUE)
 ```
 
 ## Quick start
