@@ -229,11 +229,23 @@ app_open_subtab <- function(app, tab, subtab, timeout = 60e3) {
   invisible(app)
 }
 
-# Wait until `condition()` is TRUE, or `timeout` (ms) has passed; for states
-# read from R that can trail the session going idle on a slow runner.
+# Wait until `condition()` is TRUE, for states read from R that can trail the
+# session going idle on a slow runner. Fails the test when `timeout` (ms)
+# passes first: It returned silently, so a wait that never came true showed up
+# as a puzzling failure lines later, or not at all.
 app_wait_for <- function(app, condition, timeout = 120e3, interval = 500) {
   deadline <- Sys.time() + timeout / 1000
-  while (!isTRUE(condition()) && Sys.time() < deadline) {
+  while (!isTRUE(condition())) {
+    if (Sys.time() >= deadline) {
+      stop(
+        sprintf(
+          "app_wait_for(): not TRUE after %g s: %s",
+          timeout / 1000,
+          paste(deparse(body(condition)), collapse = " ")
+        ),
+        call. = FALSE
+      )
+    }
     Sys.sleep(interval / 1000)
   }
   invisible(app)
