@@ -444,10 +444,18 @@ multi_dot_order <- function(tab, features, contrasts, cluster_rows = TRUE, clust
 #' @param order From [multi_dot_order()].
 #' @param contrast_labels,feature_labels Display labels, named by key / id.
 #' @param prohits The encoding `tab` was built with.
-#' @param palette A sequential RColorBrewer palette (ProHits-Viz encoding); the
-#'   log2 encoding is always blue-white-red.
+#' @param palette A sequential RColorBrewer palette (ProHits-Viz encoding).
 #' @param max_size Largest dot.
 #' @param text_size Base text size.
+#' @param border Whether the border shows the FDR tier; without it, no border.
+#' @param border_colours Border colours for FDR at most tier 1, at most tier 2,
+#'   and above.
+#' @param border_width Border width.
+#' @param grid Grid lines: `"both"`, `"rows"` (one per feature), `"columns"`
+#'   (one per contrast), or `"none"`.
+#' @param grid_colour,grid_width Grid line colour and width.
+#' @param ratio_colours Low, mid (0), and high colours of the log2 ratio fill
+#'   (the encoding without abundance), diverging around 0.
 #' @return A ggplot.
 #' @noRd
 multi_dot_plot <- function(
@@ -458,8 +466,16 @@ multi_dot_plot <- function(
   prohits = TRUE,
   palette = "Blues",
   max_size = 6,
-  text_size = 12
+  text_size = 12,
+  border = TRUE,
+  border_colours = c("black", "grey45", "grey85"),
+  border_width = 1,
+  grid = c("both", "rows", "columns", "none"),
+  grid_colour = "grey92",
+  grid_width = 0.5,
+  ratio_colours = c("#2166AC", "white", "#B2182B")
 ) {
+  grid <- match.arg(grid)
   lab <- function(keys, map) {
     out <- if (is.null(map)) keys else unname(map[keys])
     ifelse(is.na(out) | !nzchar(out), keys, out)
@@ -467,14 +483,31 @@ multi_dot_plot <- function(
   tab$x <- factor(lab(tab$contrast, contrast_labels), levels = lab(order$contrasts, contrast_labels))
   tab$y <- factor(lab(tab$feature_id, feature_labels), levels = rev(unique(lab(order$features, feature_labels))))
   tab <- tab[!is.na(tab$x) & !is.na(tab$y), , drop = FALSE]
-  border <- stats::setNames(c("black", "grey45", "grey85"), levels(tab$tier))
-  p <- ggplot2::ggplot(tab, ggplot2::aes(x = .data$x, y = .data$y)) +
-    ggplot2::geom_point(
-      ggplot2::aes(fill = .data$fill, size = .data$size, colour = .data$tier),
-      shape = 21,
-      stroke = 1
-    ) +
-    ggplot2::scale_colour_manual(values = border, name = "Border", drop = FALSE)
+  p <- ggplot2::ggplot(tab, ggplot2::aes(x = .data$x, y = .data$y))
+  if (border) {
+    # The border is the FDR tier (BFDR for SAINTexpress).
+    p <- p +
+      ggplot2::geom_point(
+        ggplot2::aes(fill = .data$fill, size = .data$size, colour = .data$tier),
+        shape = 21,
+        stroke = border_width
+      ) +
+      ggplot2::scale_colour_manual(
+        values = stats::setNames(border_colours, levels(tab$tier)),
+        name = "Border:\nFDR tier",
+        drop = FALSE
+      )
+  } else {
+    # A transparent border: colour = NA would drop the points.
+    p <- p +
+      ggplot2::geom_point(
+        ggplot2::aes(fill = .data$fill, size = .data$size),
+        shape = 21,
+        stroke = 0,
+        colour = "transparent"
+      ) +
+      ggplot2::guides(size = ggplot2::guide_legend(override.aes = list(fill = "grey50")))
+  }
   if (prohits) {
     p <- p +
       ggplot2::scale_fill_distiller(palette = palette, direction = 1, name = "Abundance\n(log2 avgAbd)") +
@@ -482,22 +515,26 @@ multi_dot_plot <- function(
   } else {
     lim <- max(abs(tab$fill), na.rm = TRUE)
     p <- p +
+      # Diverging around 0, as the sign of a log2 ratio matters.
       ggplot2::scale_fill_gradient2(
-        low = "#2166AC",
-        mid = "white",
-        high = "#B2182B",
+        low = ratio_colours[[1]],
+        mid = ratio_colours[[2]],
+        high = ratio_colours[[3]],
         midpoint = 0,
         limits = c(-lim, lim),
         name = "log2 ratio"
       ) +
       ggplot2::scale_size_area(max_size = max_size, name = "-log10 FDR")
   }
+  line <- ggplot2::element_line(colour = grid_colour, linewidth = grid_width)
   p +
     ggplot2::labs(x = NULL, y = NULL) +
     ggprism::theme_prism(base_size = text_size, axis_text_angle = 45) +
     ggplot2::theme(
       legend.position = "right",
       legend.title = ggplot2::element_text(size = text_size * 0.9, face = "bold"),
-      panel.grid.major = ggplot2::element_line(colour = "grey92")
+      # Rows: A line per feature; columns: A line per contrast.
+      panel.grid.major.y = if (grid %in% c("both", "rows")) line else ggplot2::element_blank(),
+      panel.grid.major.x = if (grid %in% c("both", "columns")) line else ggplot2::element_blank()
     )
 }

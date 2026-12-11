@@ -184,6 +184,55 @@ test_that("the dot plot builds in both encodings, with labels", {
   }
 })
 
+test_that("the dot plot's border, grid lines, and log2 ratio colours can be set", {
+  res <- saint_results()
+  feats <- sprintf("p%d", 1:6)
+  tab <- multi_dot_table(res, feats)
+  ord <- multi_dot_order(tab, feats, names(res))
+  layer_data <- function(p) ggplot2::ggplot_build(p)$data[[1]]
+
+  # Default: The border is the FDR tier, black / grey45 / grey85, width 1
+  d <- layer_data(multi_dot_plot(tab, ord))
+  expect_true(all(d$colour %in% c("black", "grey45", "grey85")))
+  expect_identical(unique(d$stroke), 1)
+  expect_identical(as.vector(table(factor(d$colour, c("black", "grey45", "grey85")))), as.vector(table(tab$tier)))
+
+  # Own colours and width, or none
+  d2 <- layer_data(multi_dot_plot(tab, ord, border_colours = c("#FF0000", "#00FF00", "#0000FF"), border_width = 2))
+  expect_true(all(d2$colour %in% c("#FF0000", "#00FF00", "#0000FF")))
+  expect_identical(unique(d2$stroke), 2)
+  p_off <- multi_dot_plot(tab, ord, border = FALSE)
+  expect_no_warning(off <- layer_data(p_off))
+  expect_identical(nrow(off), nrow(d)) # every dot still drawn
+  expect_true(all(off$colour == "transparent"))
+  expect_false("colour" %in% vapply(p_off$scales$scales, function(s) s$aesthetics[[1]], ""))
+
+  # Grid lines: Both by default; rows only, columns only, or none
+  th <- function(grid, ...) multi_dot_plot(tab, ord, grid = grid, ...)$theme
+  expect_s3_class(th("both")$panel.grid.major.y, "element_line")
+  expect_s3_class(th("both")$panel.grid.major.x, "element_line")
+  expect_s3_class(th("rows")$panel.grid.major.x, "element_blank")
+  expect_s3_class(th("rows")$panel.grid.major.y, "element_line")
+  expect_s3_class(th("columns")$panel.grid.major.y, "element_blank")
+  expect_s3_class(th("none")$panel.grid.major.x, "element_blank")
+  expect_s3_class(th("none")$panel.grid.major.y, "element_blank")
+  g <- th("both", grid_colour = "#123456", grid_width = 2)$panel.grid.major.y
+  expect_identical(c(g$colour, g$linewidth), c("#123456", "2"))
+
+  # log2 ratio colours: Diverging around 0, with the colours given
+  lt <- multi_dot_table(res, feats, prohits = FALSE)
+  pr <- multi_dot_plot(
+    lt,
+    multi_dot_order(lt, feats, names(res)),
+    prohits = FALSE,
+    ratio_colours = c("#0000FF", "#FFFFFF", "#FF0000")
+  )
+  fill_scale <- ggplot2::ggplot_build(pr)$plot$scales$get_scales("fill")
+  expect_identical(toupper(fill_scale$map(0)), "#FFFFFF")
+  expect_identical(toupper(fill_scale$map(max(abs(lt$fill), na.rm = TRUE))), "#FF0000")
+  expect_identical(toupper(fill_scale$map(-max(abs(lt$fill), na.rm = TRUE))), "#0000FF")
+})
+
 # Workunit 355373 (order 43856): SAINTexpress, five baits against pooled
 # controls, from pStore.
 test_that("a SAINTexpress result from pStore gives both plots", {

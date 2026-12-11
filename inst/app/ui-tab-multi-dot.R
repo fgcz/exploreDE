@@ -25,7 +25,15 @@ tabItem(
         tags$p(
           "Otherwise: The fill is the log2 ratio, the size -log10 FDR (an FDR of
           0 is taken as a tenth of the smallest FDR above 0), and the border the
-          FDR tier."
+          FDR tier. The log2 ratio colours diverge around 0, so the sign shows:
+          SAINTexpress log2 ratios are nearly all above 0, so its dots are mostly
+          the high colour."
+        ),
+        tags$p(
+          "Border: The FDR tier, set by 'FDR tier 1' and 'FDR tier 2' (BFDR for
+          SAINTexpress). Black: FDR at most tier 1; grey: at most tier 2; light
+          grey: above. Its colours and width are under 'Size & Colours', where
+          the border can be turned off, as can the grid lines."
         ),
         tags$p(
           "Features: The top N of each contrast, by FDR, then by absolute log2
@@ -124,11 +132,88 @@ tabItem(
             ),
             selectInput(
               inputId = "multiDotPalette",
-              label = "Abundance colours",
+              label = "Abundance colours (ProHits-Viz)",
               choices = c("Blues", "Reds", "Greens", "Purples", "Oranges", "Greys", "YlOrRd", "YlGnBu"),
               selected = "Blues",
               width = "60%"
             ),
+            tags$b("log2 ratio colours (without ProHits-Viz), around 0"),
+            splitLayout(
+              colourpicker::colourInput(inputId = "multiDotRatioLow", label = "Low", value = "#2166AC", width = "85%"),
+              colourpicker::colourInput(inputId = "multiDotRatioMid", label = "0", value = "#FFFFFF", width = "85%"),
+              colourpicker::colourInput(
+                inputId = "multiDotRatioHigh",
+                label = "High",
+                value = "#B2182B",
+                width = "85%"
+              ),
+              cellArgs = list(style = "overflow: visible;")
+            ),
+            hr(),
+            checkboxInput(inputId = "multiDotBorder", label = "Border shows the FDR tier", value = TRUE),
+            conditionalPanel(
+              condition = "input.multiDotBorder",
+              splitLayout(
+                colourpicker::colourInput(
+                  inputId = "multiDotBorder1",
+                  label = "\u2264 tier 1",
+                  value = "#000000",
+                  width = "85%"
+                ),
+                colourpicker::colourInput(
+                  inputId = "multiDotBorder2",
+                  label = "\u2264 tier 2",
+                  value = "#737373",
+                  width = "85%"
+                ),
+                colourpicker::colourInput(
+                  inputId = "multiDotBorder3",
+                  label = "Above",
+                  value = "#D9D9D9",
+                  width = "85%"
+                ),
+                cellArgs = list(style = "overflow: visible;")
+              ),
+              numericInput(
+                inputId = "multiDotBorderWidth",
+                label = "Border width",
+                value = 1,
+                min = 0,
+                max = 5,
+                step = 0.25,
+                width = "60%"
+              )
+            ),
+            hr(),
+            radioButtons(
+              inputId = "multiDotGrid",
+              label = "Grid lines:",
+              choices = c("Both" = "both", "Rows" = "rows", "Columns" = "columns", "None" = "none"),
+              selected = "both",
+              inline = TRUE
+            ),
+            conditionalPanel(
+              condition = "input.multiDotGrid != 'none'",
+              splitLayout(
+                colourpicker::colourInput(
+                  inputId = "multiDotGridColour",
+                  label = "Grid colour",
+                  value = "#EBEBEB",
+                  width = "85%"
+                ),
+                numericInput(
+                  inputId = "multiDotGridWidth",
+                  label = "Grid width",
+                  value = 0.5,
+                  min = 0.1,
+                  max = 3,
+                  step = 0.1,
+                  width = "85%"
+                ),
+                cellArgs = list(style = "overflow: visible;")
+              )
+            ),
+            hr(),
             sliderInput(
               inputId = "multiDotMaxSize",
               label = "Largest dot",

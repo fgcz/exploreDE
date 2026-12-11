@@ -104,7 +104,22 @@ output$multiDotPlot <- renderPlot(
       prohits = multiDotProhits(),
       palette = input$multiDotPalette %||% "Blues",
       max_size = input$multiDotMaxSize %||% 6,
-      text_size = input$multiDotTextSize %||% 12
+      text_size = input$multiDotTextSize %||% 12,
+      border = isTRUE(input$multiDotBorder %||% TRUE),
+      border_colours = c(
+        input$multiDotBorder1 %||% "#000000",
+        input$multiDotBorder2 %||% "#737373",
+        input$multiDotBorder3 %||% "#D9D9D9"
+      ),
+      border_width = input$multiDotBorderWidth %||% 1,
+      grid = input$multiDotGrid %||% "both",
+      grid_colour = input$multiDotGridColour %||% "#EBEBEB",
+      grid_width = input$multiDotGridWidth %||% 0.5,
+      ratio_colours = c(
+        input$multiDotRatioLow %||% "#2166AC",
+        input$multiDotRatioMid %||% "#FFFFFF",
+        input$multiDotRatioHigh %||% "#B2182B"
+      )
     )
     multiDotFigure(p)
     p

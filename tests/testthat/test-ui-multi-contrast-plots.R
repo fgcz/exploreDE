@@ -67,6 +67,13 @@ test_that("Contrast Scatter and Dot Plot draw a SAINTexpress result", {
   app$set_inputs(multiDotProhits = FALSE, multiDotClusterCols = TRUE)
   app$wait_for_idle()
   expect_identical(app_output_errors(app), character(0))
+  # Border and grid lines: Off, rows only, own colours
+  src_before <- plot_src("multiDotPlot")
+  app$set_inputs(multiDotBorder = FALSE, multiDotGrid = "none")
+  app_wait_for(app, function() !identical(plot_src("multiDotPlot"), src_before))
+  app$set_inputs(multiDotBorder = TRUE, multiDotBorderWidth = 2, multiDotGrid = "rows", multiDotRatioHigh = "#FF8800")
+  app$wait_for_idle()
+  expect_identical(app_output_errors(app), character(0))
   app$set_inputs(multiDotSource = "custom")
   app$set_inputs(multiDotGenesText = "A0QNE5 A0QNE9 A0QNF2 A0QNF5")
   app$wait_for_idle()
