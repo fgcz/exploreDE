@@ -133,13 +133,7 @@ output$volcanoColourPicker <- renderUI({
 })
 outputOptions(output, "volcanoColourPicker", suspendWhenHidden = FALSE)
 
-updateSelectizeInput(
-  session = session,
-  inputId = "fb_select_volcano",
-  choices = eds$feature_ids(),
-  selected = "",
-  server = TRUE
-)
+fb_update_select("fb_select_volcano", fb_choices(fbSearchMode()))
 
 # Bucket render, reset handler removed — now in server-featureBucket.R
 
@@ -443,12 +437,20 @@ output$volcanoOverviewTable <- DT::renderDataTable({
   log10pToFilter <- res$log10pToFilter
   if (scoreMode) {
     # Score axis: the score is the plotted value (no -log10 column); FDR alongside
+    shown <- volcano_label_col(volcanoTable[, c(
+      "feature_id",
+      "description",
+      "log2Ratio",
+      pTypeVolcano,
+      "fdr",
+      "Status"
+    )])
     dt <- DT::datatable(
-      data = volcanoTable[, c("feature_id", "description", "log2Ratio", pTypeVolcano, "fdr", "Status")],
+      data = shown$df,
       filter = "top",
       class = "cell-border stripe",
       rownames = FALSE,
-      colnames = c("Feature Symbol", "Description", "Log2 Ratio", pTypeVolcano, "fdr", "Significance")
+      colnames = c("Feature Symbol", shown$colname, "Description", "Log2 Ratio", pTypeVolcano, "fdr", "Significance")
     ) %>%
       DT::formatSignif(columns = c(pTypeVolcano, "fdr", "log2Ratio"), digits = 3) %>%
       DT::formatStyle(
@@ -458,21 +460,23 @@ output$volcanoOverviewTable <- DT::renderDataTable({
       )
   } else {
     scoreCols <- intersect(volcanoScoreSel, colnames(volcanoTable))
+    shown <- volcano_label_col(volcanoTable[, c(
+      "feature_id",
+      "description",
+      "log2Ratio",
+      pTypeVolcano,
+      "log10p",
+      scoreCols,
+      "Status"
+    )])
     dt <- DT::datatable(
-      data = volcanoTable[, c(
-        "feature_id",
-        "description",
-        "log2Ratio",
-        pTypeVolcano,
-        "log10p",
-        scoreCols,
-        "Status"
-      )],
+      data = shown$df,
       filter = "top",
       class = "cell-border stripe",
       rownames = FALSE,
       colnames = c(
         "Feature Symbol",
+        shown$colname,
         "Description",
         "Log2 Ratio",
         pTypeVolcano,
@@ -518,7 +522,7 @@ observeEvent(
     input$volcanoShowGenes
     featureBucket$features
     volcanoStagedGenes$brushGenes
-    input$fb_label_by_volcano
+    fbLabelMode()
     input$pTypeVolcano
     input$volcanoLabelAllUp
     input$volcanoLabelAllDown
@@ -550,12 +554,13 @@ observeEvent(
     volcanoTableFull <- volcanoTable
     volcanoTableFull$Label <- NA
     # Point labels follow the "Label features by" radio (proteomics)
-    volcanoTableFull$display_label <- label_features(volcanoTableFull$feature_id, input$fb_label_by_volcano)
-    # Plotly hover: label, plus the score when it is not already the y-axis
-    volcanoTableFull$hover_text <- volcanoTableFull$display_label
+    volcanoTableFull$display_label <- label_features(volcanoTableFull$feature_id)
+    # Plotly hover: label, id and annotation, plus the score when it is not
+    # already the y-axis
+    volcanoTableFull$hover_text <- hover_features(volcanoTableFull$feature_id)
     if (volcanoHasScore && !volcano_score_mode() && volcanoScoreCol %in% colnames(volcanoTableFull)) {
       volcanoTableFull$hover_text <- paste0(
-        volcanoTableFull$display_label,
+        volcanoTableFull$hover_text,
         "<br>",
         volcanoScoreCol,
         ": ",
@@ -778,7 +783,7 @@ observeEvent(
       width = input$figWidthVolcano,
       height = input$figHeightVolcano,
       hovertemplate = paste(
-        "Gene: %{text}<br>",
+        "%{text}<br>",
         "log2FC: %{x:.2f}<br>",
         paste0(if (volcano_score_mode()) volcanoScoreCol else "-log10(p)", ": %{y:.2f}<br>"),
         "<extra></extra>"
@@ -804,7 +809,7 @@ observeEvent(
       },
       content = function(file) {
         export_excel_standard(
-          df = volcanoTable,
+          df = export_features(volcanoTable),
           filename = file,
           sheet_name = "Volcano Results",
           table_name = "VolcanoResults"
@@ -814,14 +819,14 @@ observeEvent(
   }
 )
 
-# Insert a gene-symbol column after feature_id when the dataset has a gene
-# lookup (proteomics); returns the table plus its display colname (or NULL).
-volcano_brush_gene_col <- function(df) {
-  if (is.null(feature_label_map("gene_name"))) {
+# Insert the features' label after feature_id when it says more than the id
+# (proteomics); returns the table plus its display colname (or NULL).
+volcano_label_col <- function(df) {
+  label <- table_labels(df$feature_id)
+  if (identical(label, as.character(df$feature_id))) {
     return(list(df = df, colname = NULL))
   }
-  df <- tibble::add_column(df, gene_name = label_features(df$feature_id, "gene_name"), .after = "feature_id")
-  list(df = df, colname = "Gene symbol")
+  list(df = tibble::add_column(df, label = label, .after = "feature_id"), colname = "Label")
 }
 
 output$volcanoBrushTable <- renderDataTable({
@@ -840,8 +845,8 @@ output$volcanoBrushTable <- renderDataTable({
       dplyr::all_of(scoreCols),
       Status
     )
-  # Proteomics: gene symbol next to the feature_id
-  gene_cols <- volcano_brush_gene_col(volcanoTableFull2)
+  # Proteomics: the label next to the feature_id
+  gene_cols <- volcano_label_col(volcanoTableFull2)
   volcanoTableFull2 <- gene_cols$df
   yName <- if (volcano_score_mode()) volcanoScoreCol else "-Log10p"
 
@@ -890,7 +895,7 @@ output$MABrushTable <- renderDataTable({
   scoreCols <- if (volcano_score_mode()) character(0) else intersect(volcanoScoreSel, colnames(volcanoTableFull))
   volcanoTableFullMA <- volcanoTableFull %>%
     dplyr::select(feature_id, description, log2Ratio_full, Log2_Mean, log10p_full, dplyr::all_of(scoreCols), Status)
-  gene_cols <- volcano_brush_gene_col(volcanoTableFullMA)
+  gene_cols <- volcano_label_col(volcanoTableFullMA)
   volcanoTableFullMA <- gene_cols$df
   yName <- if (volcano_score_mode()) volcanoScoreCol else "-Log10p"
 

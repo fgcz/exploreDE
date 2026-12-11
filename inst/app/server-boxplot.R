@@ -21,13 +21,7 @@ updateSelectInput(
   selected = .default_count
 )
 
-updateSelectizeInput(
-  session = session,
-  inputId = "fb_select_boxplot",
-  choices = eds$feature_ids(),
-  selected = "",
-  server = TRUE
-)
+fb_update_select("fb_select_boxplot", fb_choices(fbSearchMode()))
 
 # Update feature choices when collapse guides toggle changes
 observeEvent(
@@ -45,7 +39,7 @@ observeEvent(
       # Clear everything — feature level has changed
       featureBucket$features <- character(0)
       featureBucket$version <- isolate(featureBucket$version) + 1L
-      updateSelectizeInput(session, "fb_select_boxplot", choices = gene_choices, selected = NULL, server = TRUE)
+      fb_update_select("fb_select_boxplot", gene_choices)
       updateTextAreaInput(session, "fb_text_boxplot", value = "")
       updateTextInput(session, "fb_pattern_boxplot", value = "")
       # Clear plots
@@ -402,6 +396,7 @@ observeEvent(
     input$boxplotShowViolin
     input$showDotsBarplot
     selectedContrast()
+    fbLabelMode()
     input$boxplotPointSize
     input$boxplotPointAlpha
     input$boxplotMeanLine
@@ -481,25 +476,16 @@ observeEvent(
       designLevels <- c(cm$test_group, cm$reference_group)
     }
 
+    label_mode <- fbLabelMode()
     facetFree <- "free"
     if (input$boxplotYScaleFree) {
       countsBoxplotMelt$y.position <- max(countsBoxplotMelt$y.position)
       facetFree <- "free_x"
     }
 
-    # Build a facet labeller that annotates feature_ids with gene symbols
-    # (proteomics only, when gene_name info exists in the seqAnno)
-    facet_labeller <- "label_value"
-    if (eds$omics_class() == "proteomics" && !is.null(selectedContrast()) && selectedContrast() %in% eds$contrasts()) {
-      sa_full <- eds$de(selectedContrast())
-      if ("gene_name" %in% colnames(sa_full)) {
-        gene_map <- setNames(sa_full$gene_name, sa_full$feature_id)
-        facet_labeller <- labeller(Feature = function(fids) {
-          gnames <- gene_map[fids]
-          ifelse(!is.na(gnames) & gnames != fids, paste0(gnames, "\n", fids), fids)
-        })
-      }
-    }
+    # Facets are titled by the features' labels (unique, so two proteins of one
+    # gene symbol stay apart), in the "Label features by" mode.
+    facet_labeller <- labeller(Feature = function(fids) label_features(fids, label_mode))
 
     # Detection limit: The points (and its layers) are drawn from the runs
     # with those not quantified placed at the LOD, so all share one layout.
@@ -814,7 +800,7 @@ output$boxplotTable <- renderDataTable({
     colsToFormat <- c("Counts")
   }
   # "Counts" is the internal column; the table shows the data type's own word.
-  shown <- boxplot_brushed_df[, colsToShowHere, drop = FALSE]
+  shown <- export_features(boxplot_brushed_df[, colsToShowHere, drop = FALSE], id_col = "Feature")
   colnames(shown)[colnames(shown) == "Counts"] <- values_word(eds$data_type())
   colsToFormat[colsToFormat == "Counts"] <- values_word(eds$data_type())
   DT::datatable(
@@ -914,6 +900,7 @@ output$dlTable_boxplot <- downloadHandler(
 
     # Filter to selected columns
     counts_data <- counts_data[, intersect(cols_to_export, colnames(counts_data)), drop = FALSE]
+    counts_data <- export_features(counts_data, id_col = "Feature")
     colnames(counts_data)[colnames(counts_data) == "Counts"] <- values_word(eds$data_type())
 
     export_excel_standard(

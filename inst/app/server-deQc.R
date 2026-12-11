@@ -62,13 +62,7 @@ observeEvent(input$deQcPlotsTabs, ignoreInit = TRUE, {
 # ---- Populate highlight selectize with available feature_ids -----------------
 observe({
   req(deQcVisible())
-  updateSelectizeInput(
-    session = session,
-    inputId = "deQcHighlightSelect",
-    choices = eds$feature_ids(),
-    selected = character(0),
-    server = TRUE
-  )
+  fb_update_select("deQcHighlightSelect", fb_choices("feature_id"), selected = character(0))
 })
 
 # ---- Proteomics-only selectors -----------------------------------------------
@@ -134,20 +128,14 @@ outputOptions(output, "deQcProteomicsSelectorsUI", suspendWhenHidden = FALSE)
 
 # ---- Resolve highlight selections -> feature_ids -----------------------------
 deQcHighlightIds <- reactive({
-  tokens <- c(input$deQcHighlightSelect, parse_gene_text(input$deQcHighlightText))
-  tokens <- unique(tokens[nzchar(tokens)])
-  if (!length(tokens)) {
+  # Feature ids, or any name features go by (label, gene symbol, protein ID)
+  hits <- unique(c(fb_resolve(input$deQcHighlightSelect), fb_resolve_text(input$deQcHighlightText)))
+  if (!length(hits)) {
     return(character(0))
   }
   contr <- selectedContrast()
   req(!is.null(contr), nzchar(contr))
-  sa <- eds$de(contr)
-  # Match on feature_id first, then gene_name
-  hits <- sa$feature_id[sa$feature_id %in% tokens]
-  if ("gene_name" %in% colnames(sa)) {
-    hits <- unique(c(hits, sa$feature_id[sa$gene_name %in% tokens]))
-  }
-  hits
+  intersect(hits, eds$de(contr)$feature_id)
 })
 
 # ---- Reactive: between-group scatter data ------------------------------------
@@ -264,11 +252,7 @@ deQcScatterData <- reactive({
     stop("unknown colour-by mode: ", mode)
   )
 
-  labels <- if ("gene_name" %in% colnames(rd) && any(nzchar(rd$gene_name))) {
-    ifelse(is.na(rd$gene_name) | !nzchar(rd$gene_name), rd$feature_id, rd$gene_name)
-  } else {
-    rd$feature_id
-  }
+  labels <- label_features(rd$feature_id)
 
   # Table for brushedPoints() — log_x / log_y are needed because brush coords
   # on scale_x_log10() / scale_y_log10() axes come back in log-transformed space.
@@ -573,13 +557,7 @@ build_bias_plot <- function(df, xvar, xlab, title) {
   p
 }
 
-bias_labels <- function(df) {
-  if ("gene_name" %in% colnames(df) && any(nzchar(df$gene_name))) {
-    ifelse(is.na(df$gene_name) | !nzchar(df$gene_name), df$feature_id, df$gene_name)
-  } else {
-    df$feature_id
-  }
-}
+bias_labels <- function(df) label_features(df$feature_id)
 
 build_gc_bias_plot <- function() {
   validate(need(

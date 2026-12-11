@@ -1,4 +1,5 @@
-# Feature bucket and feature selection: bucket updates, pasted lists, name patterns, symbol lookup.
+# Feature bucket and feature selection: bucket updates, pasted lists, name patterns. Names are resolved to
+# features by resolve_features() (R/feature_labels.R).
 
 #' bucket_add
 #' The feature bucket after adding features: `current`, then those of `new`
@@ -157,24 +158,4 @@ fb_pattern_ui <- function(tab) {
     ),
     shiny::textOutput(paste0("fb_pattern_info_", tab))
   )
-}
-
-#' resolve_features
-#' Feature ids for the tokens a user entered in "Search by" mode `mode`: gene
-#' symbols or protein ids expanded through their lookup, plus tokens that are
-#' themselves known feature ids. In feature_id mode, or without the lookup,
-#' the tokens as entered.
-#' @param tokens Character vector of user input tokens.
-#' @param mode One of "feature_id", "gene_name", "protein_Id".
-#' @param lookups List with `gene` and `protein` lookups (name -> feature ids),
-#'   as `eds$proteomics_choices(kind)$lookup`.
-#' @param known Feature ids of the DE table.
-#' @return Character vector of feature ids.
-#' @noRd
-resolve_features <- function(tokens, mode = "feature_id", lookups = list(), known = character()) {
-  lookup <- switch(mode, gene_name = lookups$gene, protein_Id = lookups$protein, NULL)
-  if (is.null(lookup)) {
-    return(tokens)
-  }
-  unique(c(unlist(lookup[tokens], use.names = FALSE), tokens[tokens %in% known]))
 }

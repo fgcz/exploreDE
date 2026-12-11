@@ -526,6 +526,7 @@ observe({
         )
       } else if (eds$omics_class() == "proteomics") {
         ctdl <- as.data.frame(eds$assay(input$downloadCount)) %>% rownames_to_column("feature_id")
+        ctdl <- export_features(ctdl)
 
         # Add DE statistics if requested
         if (

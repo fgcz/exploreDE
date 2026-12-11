@@ -362,18 +362,15 @@ observeEvent(input$ordinationMethod, {
 # Separate observer to update biplot gene choices only when ordination results change
 # This prevents resetting the selection when user picks genes
 observeEvent(
-  list(ordinationResults(), input$fb_label_by_ordination),
+  list(ordinationResults(), fbLabelMode()),
   {
     ord_res <- ordinationResults()
     if (!is.null(ord_res) && !is.null(ord_res$loadings)) {
       # Values stay feature_ids; displayed names follow "Label features by"
-      fids <- ord_res$loadings$gene
-      updateSelectizeInput(
-        session = session,
-        inputId = "biplotCustomGenes",
-        choices = setNames(fids, label_features(fids, input$fb_label_by_ordination)),
-        selected = isolate(input$biplotCustomGenes),
-        server = TRUE
+      fb_update_select(
+        "biplotCustomGenes",
+        fb_choices("feature_id", ord_res$loadings$gene),
+        selected = isolate(input$biplotCustomGenes)
       )
     }
   },
@@ -421,7 +418,7 @@ observeEvent(
     input$biplotNGenesPerPC
     input$biplotCustomGenes
     input$biplotCustomGenesText
-    input$fb_label_by_ordination
+    fbLabelMode()
     input$biplotArrowScale
     input$biplotArrowColour
     input$biplotArrowColourX
@@ -545,18 +542,9 @@ observeEvent(
       # Get genes from dropdown
       genes_from_dropdown <- input$biplotCustomGenes
 
-      # Get genes from text area (parse by various delimiters)
-      genes_from_text <- NULL
-      if (!is.null(input$biplotCustomGenesText) && nchar(input$biplotCustomGenesText) > 0) {
-        genes_from_text <- strsplit(input$biplotCustomGenesText, "\\s+|/+|,+|\n+|\r+|\t+")[[1]]
-        genes_from_text <- genes_from_text[genes_from_text != ""]
-        # Proteomics: also accept pasted gene symbols / protein IDs
-        genes_from_text <- unique(c(
-          genes_from_text,
-          fb_resolve(genes_from_text, "gene_name"),
-          fb_resolve(genes_from_text, "protein_Id")
-        ))
-      }
+      # Get genes from text area: feature ids, or any name features go by
+      # (label, gene symbol, protein ID)
+      genes_from_text <- fb_resolve_text(input$biplotCustomGenesText)
 
       # Combine and deduplicate
       biplot_custom_genes <- unique(c(genes_from_dropdown, genes_from_text))
@@ -633,6 +621,7 @@ observeEvent(
         pivot_longer(matches("PC|Axis|MDS|dim|PCo"), names_to = "Component", values_to = "loading") %>%
         group_by(Component) %>%
         arrange(desc(abs(loading)))
+      top_genes <- export_features(as.data.frame(top_genes), id_col = "gene")
 
       output$pcaLoadings <- DT::renderDataTable({
         datatable(top_genes, rownames = FALSE) %>% formatRound("loading", digits = 3)
@@ -654,7 +643,7 @@ observeEvent(
       content = function(file) {
         req(figuresDataReactive$pc_loadings)
         export_excel_standard(
-          df = as.data.frame(figuresDataReactive$pc_loadings),
+          df = export_features(as.data.frame(figuresDataReactive$pc_loadings), id_col = "gene"),
           filename = file,
           sheet_name = "Loadings",
           table_name = "Loadings"
@@ -689,7 +678,7 @@ observeEvent(
       )
 
       if (!is.null(biplot_data)) {
-        biplot_data$gene_data$label <- label_features(biplot_data$gene_data$gene, input$fb_label_by_ordination)
+        biplot_data$gene_data$label <- label_features(biplot_data$gene_data$gene)
       }
 
       # If biplot_data is NULL (no loadings available), fall back to samples-only plot

@@ -32,12 +32,14 @@ observeEvent(
     input$fb_search_by_multiDot
   },
   {
-    updateSelectizeInput(
-      session,
+    fb_update_select(
       "multiDotGenes",
-      choices = search_mode_choices(input$fb_search_by_multiDot %||% "feature_id", multiDotAllFeatures()),
-      selected = isolate(input$multiDotGenes),
-      server = TRUE
+      fb_choices(
+        input$fb_search_by_multiDot %||% fb_search_default(multiFeatureLabels()),
+        multiDotAllFeatures(),
+        multiFeatureLabels()
+      ),
+      selected = isolate(input$multiDotGenes)
     )
   }
 )
@@ -53,13 +55,8 @@ multiDotFeatures <- reactive({
   results <- multiDeReactive$results
   req(length(results) >= 1)
   if (identical(input$multiDotSource, "custom")) {
-    typed <- strsplit(input$multiDotGenesText %||% "", "\\ +|\\/+|\\,+|\n+|\r+|\t+")[[1]]
-    ids <- unique(c(input$multiDotGenes, typed))
-    ids <- ids[nzchar(ids)]
-    if (!length(ids)) {
-      return(character())
-    }
-    ids <- fb_resolve(ids, input$fb_search_by_multiDot %||% "feature_id")
+    labels <- multiFeatureLabels()
+    ids <- c(fb_resolve(input$multiDotGenes, labels = labels), fb_resolve_text(input$multiDotGenesText, labels))
     return(intersect(ids, multiDotAllFeatures()))
   }
   multi_dot_features(
@@ -100,7 +97,7 @@ output$multiDotPlot <- renderPlot(
       tab,
       ord,
       contrast_labels = stats::setNames(multiLabel(names(results)), names(results)),
-      feature_labels = stats::setNames(label_features(feats, input$fb_label_by_multiDot), feats),
+      feature_labels = stats::setNames(label_features(feats, labels = multiFeatureLabels()), feats),
       prohits = multiDotProhits(),
       palette = input$multiDotPalette %||% "Blues",
       max_size = input$multiDotMaxSize %||% 6,
@@ -157,7 +154,7 @@ output$multiDotDlTable <- downloadHandler(
     tab <- multiDotTableReactive()
     out <- data.frame(
       feature_id = tab$feature_id,
-      label = label_features(tab$feature_id, input$fb_label_by_multiDot),
+      label = table_labels(tab$feature_id, multiFeatureLabels()),
       contrast = multiLabel(tab$contrast),
       log2_ratio = tab$log2,
       fdr = tab$fdr,

@@ -138,13 +138,7 @@ observe({
     selected = default_count
   )
 
-  updateSelectizeInput(
-    session = session,
-    inputId = "fb_select_heatmap",
-    choices = eds$feature_ids(),
-    selected = NULL,
-    server = T,
-  )
+  fb_update_select("fb_select_heatmap", fb_choices(fbSearchMode()))
 
   for (id in c("heatmapRatioNumerator", "heatmapRatioDenominator")) {
     updateSelectizeInput(session = session, inputId = id, choices = eds$sample_ids(), selected = NULL, server = TRUE)
@@ -167,7 +161,7 @@ observe({
       } else {
         gene_choices <- eds$feature_ids()
       }
-      updateSelectizeInput(session, "fb_select_heatmap", choices = gene_choices, selected = "", server = TRUE)
+      fb_update_select("fb_select_heatmap", gene_choices)
       updateTextAreaInput(session, "fb_text_heatmap", value = "")
       updateTextInput(session, "fb_pattern_heatmap", value = "")
       updateSelectizeInput(session, "heatmapExcludeGuides", choices = gene_choices, selected = NULL, server = TRUE)
@@ -730,7 +724,7 @@ heatmapRatioMatrix <- reactive({
 heatmapRatioStyle <- debounce(
   reactive({
     list(
-      input$fb_label_by_heatmap,
+      fbLabelMode(),
       input$clusterColsHeatmap,
       input$clusterRowsHeatmap,
       input$geneNamesHeatmap,
@@ -774,7 +768,7 @@ observeEvent(
       "variance across ratios"
     }
     figuresDataReactive$heatmapRatios <- ComplexHeatmap::Heatmap(
-      matrix = label_rows(ratioMatrix, input$fb_label_by_heatmap),
+      matrix = label_rows(ratioMatrix),
       name = "log2 ratio",
       cluster_columns = isTRUE(input$clusterColsHeatmap) && ncol(ratioMatrix) > 1,
       cluster_rows = isTRUE(input$clusterRowsHeatmap),
@@ -808,7 +802,7 @@ output[["dlTable_heatmapRatios"]] <- downloadHandler(
     df <- if (is.null(m)) {
       data.frame(note = "No ratio heatmap is plotted.")
     } else {
-      as.data.frame(m) %>% rownames_to_column("feature_id")
+      export_features(as.data.frame(m) %>% rownames_to_column("feature_id"))
     }
     export_excel_standard(
       df = df,
@@ -837,7 +831,7 @@ heatmapInputs <- reactive({
     input$clusterColsHeatmap,
     input$colnamesHeatmap,
     input$geneNamesHeatmap,
-    input$fb_label_by_heatmap,
+    fbLabelMode(),
     input$heatmapColourRed,
     input$heatmapColourWhite,
     input$heatmapColourBlue,
@@ -1252,9 +1246,9 @@ observeEvent(
       cell_border_size <- if (nrow(countsHeatmapSig) > 200) 0 else input$cellBorderSizeHeatmap2
 
       heatmap <- count_heatmap(
-        # Row labels follow the "Label features by" radio (proteomics); the
-        # matrix itself keeps feature_ids for the download table.
-        label_rows(countsHeatmapSig, input$fb_label_by_heatmap, width = 15),
+        # Row labels follow the "Label features by" radio (proteomics), long
+        # ones cut; the matrix itself keeps feature_ids for the download table.
+        label_rows(countsHeatmapSig, width = 30),
         heatmap_title,
         border_size = cell_border_size
       )
@@ -1282,7 +1276,7 @@ observeEvent(
     # Custom heatmap ----
     countsHeatmapCustom <- countsHeatmap[input$fb_keep_heatmap, , drop = FALSE]
     ch <- count_heatmap(
-      label_rows(countsHeatmapCustom, input$fb_label_by_heatmap),
+      label_rows(countsHeatmapCustom),
       paste(input$heatmapCustomTitle, agg_label)
     )
     figuresDataReactive$heatmapCustom <- ch
@@ -1431,7 +1425,7 @@ heatmap_table_download <- function(sig, base_name, sheet_name, table_name) {
       counts <- figuresDataReactive[[paste0(sig, "Table")]]$counts %||% matrix(numeric(0), 0, 0)
       de <- if (eds$has_de() && !is.null(selectedContrast())) eds$de(selectedContrast())
       export_excel_standard(
-        df = heatmap_export_table(counts, de, input$includeDEStatsHeatmap),
+        df = heatmap_export_table(counts, de, input$includeDEStatsHeatmap, fb_labels(), fbLabelMode()),
         filename = file,
         sheet_name = sheet_name,
         table_name = table_name

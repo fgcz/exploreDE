@@ -130,24 +130,23 @@ multiMatReactive <- eventReactive(multiDeReactive$results, {
 # "Search by" radio (proteomics): swap the custom-tile selectize choices
 observeEvent(input$fb_search_by_multiTile, ignoreInit = TRUE, {
   req(multiMatReactive()$df2)
-  updateSelectizeInput(
-    session,
+  fb_update_select(
     "tileGenes",
-    choices = search_mode_choices(input$fb_search_by_multiTile, multiMatReactive()$df2$Gene),
-    selected = NULL,
-    server = TRUE
+    fb_choices(input$fb_search_by_multiTile, multiMatReactive()$df2$Gene, multiFeatureLabels())
   )
   updateTextAreaInput(session, "tileGenesText", value = "")
 })
 
 observe({
   req(multiMatReactive()$matList)
-  updateSelectizeInput(
-    session = session,
-    inputId = "tileGenes",
-    choices = search_mode_choices(isolate(input$fb_search_by_multiTile), multiMatReactive()$df2$Gene),
-    selected = "",
-    server = T
+  fb_update_select(
+    "tileGenes",
+    fb_choices(
+      isolate(input$fb_search_by_multiTile) %||% fb_search_default(multiFeatureLabels()),
+      multiMatReactive()$df2$Gene,
+      multiFeatureLabels()
+    ),
+    selected = ""
   )
   updateSelectizeInput(
     session = session,
@@ -266,7 +265,7 @@ observeEvent(
 
     input$tileGenes
     input$tileGenesText
-    input$fb_label_by_multiTile
+    fbLabelMode()
 
     input$tileColourBlue
     input$tileColourWhite
@@ -445,7 +444,7 @@ observeEvent(
 
     rowAnno <- ComplexHeatmap::rowAnnotation(
       rows = anno_text(
-        label_features(as.character(highlightCols), input$fb_label_by_multiTile),
+        label_features(as.character(highlightCols), labels = multiFeatureLabels()),
         gp = gpar(fontsize = fontsizes, fontface = fontfaces, col = fontcolors)
       )
     )
@@ -600,7 +599,8 @@ output$dlTable_tileTopRes <- downloadHandler(
     req(tilePlots$mat1)
     mat1s <- tilePlots$mat1 %>%
       data.frame(check.names = F) %>%
-      rownames_to_column("Feature")
+      rownames_to_column("Feature") %>%
+      export_features(multiFeatureLabels(), id_col = "Feature")
     export_excel_standard(
       df = mat1s,
       filename = file,
@@ -653,7 +653,7 @@ output$dlTable_tileTop <- downloadHandler(
   content = function(file) {
     req(tilePlots$df3)
     export_excel_standard(
-      df = tilePlots$df3,
+      df = export_features(tilePlots$df3, multiFeatureLabels(), id_col = "Gene"),
       filename = file,
       sheet_name = "Top DE Results",
       table_name = "TopDEResults"
@@ -666,7 +666,7 @@ observeEvent(
     bananaMode() # rebuild with bananas / asterisks when banana mode toggles
     input$tileGenes
     input$tileGenesText
-    input$fb_label_by_multiTile
+    fbLabelMode()
     input$tileGenesPathway
     input$GOTooMany
     input$GOTooManyN
@@ -687,15 +687,12 @@ observeEvent(
       "KEGG" = list()
     )
 
-    hGT <- NULL
-    if (!is.null(input$tileGenesText)) {
-      hGT <- strsplit(input$tileGenesText, "\\ +|\\/+|\\,+|\n+|\r+|\n\r+|\t+")[[1]]
-    }
-    # Proteomics: map gene symbols / protein IDs back to feature_ids
-    customList[["Custom"]][["highlightersC"]] <- fb_resolve(
-      c(input$tileGenes, hGT[hGT != ""]),
-      input$fb_search_by_multiTile %||% "feature_id"
-    )
+    # Feature ids, or any name features go by (label, gene symbol, protein ID)
+    tileLabels <- multiFeatureLabels()
+    customList[["Custom"]][["highlightersC"]] <- unique(c(
+      fb_resolve(input$tileGenes, labels = tileLabels),
+      fb_resolve_text(input$tileGenesText, tileLabels)
+    ))
     customList[["Custom"]][["plotTitle"]] <- paste0("Custom Gene Tile Plot")
 
     if (isTRUE(nzchar(input$tileGenesPathway %||% ""))) {
@@ -830,7 +827,7 @@ observeEvent(
           bnTile <- banana_on(bananaMode())
 
           hm <- Heatmap(
-            matrix = label_rows(mat1, input$fb_label_by_multiTile),
+            matrix = label_rows(mat1, labels = multiFeatureLabels()),
             cell_fun = function(j, i, x, y, width, height, fill) {
               if (bnTile) {
                 banana_grid(banana_tier(mat2[i, j]), x, y, h = grid::unit(input$textSizeTile * 3, "pt"))
@@ -968,7 +965,7 @@ lapply(c("Custom", "GO", "KEGG"), function(plotty) {
       req(tilePlots[[paste0(tolower(plotty), "_df3")]])
       df3 <- tilePlots[[paste0(tolower(plotty), "_df3")]]
       export_excel_standard(
-        df = df3,
+        df = export_features(df3, multiFeatureLabels(), id_col = "Gene"),
         filename = file,
         sheet_name = paste0(plotty, " Results"),
         table_name = paste0(plotty, "Results")

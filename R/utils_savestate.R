@@ -164,14 +164,15 @@ save_state_multi_inputs <- function(x) {
 #' when the link is an `.h5ad`), a contrast of the loaded dataset
 #' (`source = "contrast"`) or a contrast of an uploaded file
 #' (`source = "upload"`, with the file's label). Datasets without a recorded
-#' source are left out. A name the user gave in Multi DE is saved as `label`.
+#' source are left out. A name the user gave in Multi DE is saved as `label`,
+#' a tag as `tag`.
 #'
 #' @param results `multiDeReactive$results`: A named list of Multi DE objects,
 #'   each carrying `$source` (`list(kind, link)`, `list(kind, link, file,
 #'   contrast)`, `list(kind, contrast)` or `list(kind, file, contrast)`).
 #' @return A list of `list(name, source, link)` / `list(name, source, link,
 #'   contrast)` / `list(name, source, contrast)` / `list(name, source, file,
-#'   contrast)`, each with `label` when the record has one.
+#'   contrast)`, each with `label` and `tag` when the record has them.
 #' @noRd
 save_state_multi_datasets <- function(results) {
   out <- list()
@@ -194,6 +195,10 @@ save_state_multi_datasets <- function(results) {
     label <- results[[nm]][["label"]]
     if (length(out) > n0 && is.character(label) && length(label) == 1L && nzchar(label)) {
       out[[length(out)]]$label <- label
+    }
+    tag <- results[[nm]][["tag"]]
+    if (length(out) > n0 && is.character(tag) && length(tag) == 1L && nzchar(tag)) {
+      out[[length(out)]]$tag <- tag
     }
   }
   out
@@ -354,6 +359,17 @@ save_state_from_json <- function(path, max_bytes = 5 * 1024^2) {
 # Multi DE datasets: each a link (with the contrast for an .h5ad), a contrast
 # of the loaded dataset, or an uploaded file's contrast; an entry missing its
 # references is dropped.
+# The name and tag the user gave a Multi DE dataset, when saved
+.session_multi_names <- function(out, d) {
+  for (f in c("label", "tag")) {
+    v <- .json_one(d[[f]])
+    if (!is.na(v) && nzchar(v)) {
+      out[[f]] <- v
+    }
+  }
+  out
+}
+
 .session_multi_from_json <- function(multi) {
   ds <- lapply(multi[["datasets"]] %||% list(), function(d) {
     kind <- .json_one(d[["source"]])
@@ -374,11 +390,7 @@ save_state_from_json <- function(path, max_bytes = 5 * 1024^2) {
     if (kind == "link" && !is.na(contrast)) {
       out$contrast <- contrast
     }
-    label <- .json_one(d[["label"]])
-    if (!is.na(label) && nzchar(label)) {
-      out$label <- label
-    }
-    out
+    .session_multi_names(out, d)
   })
   list(datasets = Filter(Negate(is.null), ds), inputs = .json_named_list(multi[["inputs"]]))
 }

@@ -7,51 +7,28 @@ multiDETableReactive <- reactive({
 
   results <- multiDeReactive$results
 
-  # Get all unique genes across all contrasts
-  allGenes <- unique(unlist(lapply(results, function(r) {
-    seqAnno <- r$seqAnno
-    if ("feature_id" %in% colnames(seqAnno)) {
-      seqAnno$feature_id
-    } else if ("gene_id" %in% colnames(seqAnno)) {
-      seqAnno$gene_id
-    } else {
-      character(0)
+  # Every feature of any contrast: a linked dataset can have features the
+  # first one lacks. Each is annotated by the first contrast that has it.
+  ids <- function(seqAnno) as.character(seqAnno$feature_id %||% seqAnno$gene_id)
+  allGenes <- unique(unlist(lapply(results, function(r) ids(r$seqAnno))))
+  annotation <- function(col) {
+    out <- rep(NA_character_, length(allGenes))
+    for (r in results) {
+      at <- match(allGenes, ids(r$seqAnno))
+      fill <- is.na(out) & !is.na(at) & col %in% colnames(r$seqAnno)
+      out[fill] <- as.character(r$seqAnno[[col]][at[fill]])
     }
-  })))
-
-  # Start with gene names and IDs from first contrast
-  firstSeqAnno <- results[[1]]$seqAnno
-  baseTable <- data.frame(
-    feature_id = if ("feature_id" %in% colnames(firstSeqAnno)) {
-      firstSeqAnno$feature_id
-    } else if ("gene_id" %in% colnames(firstSeqAnno)) {
-      firstSeqAnno$gene_id
-    } else {
-      allGenes
-    },
-    stringsAsFactors = FALSE
-  )
-
-  if ("gene_id" %in% colnames(firstSeqAnno)) {
-    baseTable$gene_id <- firstSeqAnno$gene_id
+    out
   }
-
-  # Proteomics: gene symbol / protein ID alongside the (UniProt) feature_id;
-  # metabolomics: the metabolite name. Skipped when identical to the feature_id.
-  for (col in c("gene_name", "protein_Id")) {
-    if (
-      results[[1]]$dataType %in%
-        c("proteomics", "metabolomics") &&
-        col %in% colnames(firstSeqAnno) &&
-        !identical(as.character(firstSeqAnno[[col]]), as.character(baseTable$feature_id))
-    ) {
-      baseTable[[col]] <- firstSeqAnno[[col]]
+  baseTable <- data.frame(feature_id = allGenes, stringsAsFactors = FALSE)
+  for (col in c("gene_id", "description")) {
+    if (any(vapply(results, function(r) col %in% colnames(r$seqAnno), logical(1)))) {
+      baseTable[[col]] <- annotation(col)
     }
   }
-
-  if ("description" %in% colnames(firstSeqAnno)) {
-    baseTable$description <- firstSeqAnno$description
-  }
+  # What the features are called: label, and for proteomics the gene symbol,
+  # protein, peptide and site (metabolomics: the name) next to the id
+  baseTable <- export_features(baseTable, multiFeatureLabels())
 
   # Add columns for each contrast
   for (contrastName in names(results)) {

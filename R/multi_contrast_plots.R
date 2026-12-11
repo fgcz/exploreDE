@@ -91,6 +91,13 @@ multi_pair_table <- function(rec_x, rec_y, fdr = 0.05, lfc = 0, keep_missing = F
   -log10(pmax(fdr_values, floor))
 }
 
+# The colours of the "Lower FDR" scale: an hcl palette (grDevices::hcl.colors()),
+# from the least significant to the most (Plasma: yellow to dark purple), or
+# the other way round.
+.multi_fdr_colours <- function(palette = "Plasma", reverse = FALSE) {
+  grDevices::hcl.colors(9, palette, rev = !reverse)
+}
+
 #' Scatter of one contrast against another
 #'
 #' @param tab From `multi_pair_table()`.
@@ -100,7 +107,12 @@ multi_pair_table <- function(rec_x, rec_y, fdr = 0.05, lfc = 0, keep_missing = F
 #' @param labels Named character: Labels, named by `feature_id`, of the
 #'   features to label.
 #' @param point_size,alpha,text_size Plot settings.
-#' @param class_colours Colours for the four classes, in order.
+#' @param max_overlaps Labels overlapping more than this many others are left
+#'   out (ggrepel's `max.overlaps`).
+#' @param class_colours Colours for the four classes, in order (both, x only,
+#'   y only, neither).
+#' @param fdr_palette,fdr_reverse The "Lower FDR" colours: an hcl palette
+#'   name, drawn from the least significant to the most, or reversed.
 #' @return A ggplot.
 #' @noRd
 multi_pair_scatter <- function(
@@ -112,7 +124,10 @@ multi_pair_scatter <- function(
   point_size = 1.5,
   alpha = 0.7,
   text_size = 12,
-  class_colours = c("#7B3294", "#D95F02", "#1B9E77", "grey70")
+  max_overlaps = Inf,
+  class_colours = c("#7B3294", "#D95F02", "#1B9E77", "grey70"),
+  fdr_palette = "Plasma",
+  fdr_reverse = FALSE
 ) {
   colour_by <- match.arg(colour_by)
   both <- tab[is.na(tab$missing), , drop = FALSE]
@@ -170,7 +185,7 @@ multi_pair_scatter <- function(
         size = point_size,
         alpha = alpha
       ) +
-      ggplot2::scale_colour_viridis_c(name = "-log10 lower FDR", option = "plasma", direction = -1)
+      ggplot2::scale_colour_gradientn(name = "-log10 lower FDR", colours = .multi_fdr_colours(fdr_palette, fdr_reverse))
   }
   p <- p +
     ggplot2::scale_shape_manual(values = c("In both" = 16, "In one only" = 1), name = NULL, drop = TRUE) +
@@ -192,7 +207,7 @@ multi_pair_scatter <- function(
           data = lab,
           ggplot2::aes(label = .data$label),
           size = text_size / ggplot2::.pt * 0.8,
-          max.overlaps = Inf,
+          max.overlaps = max_overlaps,
           min.segment.length = 0
         )
     }
@@ -222,6 +237,8 @@ multi_pair_plotly <- function(
   point_size = 1.5,
   alpha = 0.7,
   class_colours = c("#7B3294", "#D95F02", "#1B9E77", "grey70"),
+  fdr_palette = "Plasma",
+  fdr_reverse = FALSE,
   width = NULL,
   height = NULL
 ) {
@@ -280,8 +297,8 @@ multi_pair_plotly <- function(
   } else {
     tab$neg_log10_fdr <- .multi_neg_log10_fdr(pmin(tab$fdr_x, tab$fdr_y, na.rm = TRUE))
     tab <- tab[order(tab$neg_log10_fdr), , drop = FALSE]
-    # The static plot's scale: plasma, reversed
-    plasma <- rev(grDevices::hcl.colors(9, "Plasma"))
+    # The static plot's scale
+    fdr_cols <- .multi_fdr_colours(fdr_palette, fdr_reverse)
     p <- plotly::add_trace(
       p,
       type = "scatter",
@@ -295,7 +312,7 @@ multi_pair_plotly <- function(
       marker = marker(
         tab,
         color = tab$neg_log10_fdr,
-        colorscale = lapply(seq_along(plasma), function(i) list((i - 1) / (length(plasma) - 1), plasma[[i]])),
+        colorscale = lapply(seq_along(fdr_cols), function(i) list((i - 1) / (length(fdr_cols) - 1), fdr_cols[[i]])),
         showscale = TRUE,
         colorbar = list(title = "-log10 lower FDR")
       )

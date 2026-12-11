@@ -47,20 +47,23 @@ test_that("CountQC isoform-level: feature_id keyed on transcript_id, no duplicat
   expect_identical(sort(rownames(eds$assay("counts"))), sort(fid))
   expect_silent(validate_explore_dataset(eds))
 
-  # Gene Symbol search: each gene resolves to all of its transcripts.
-  gc <- eds$proteomics_choices("gene")
+  # Gene Symbol search (the default): each gene resolves to all of its transcripts.
+  tab <- eds$feature_labels()
+  expect_identical(feature_search_modes(tab), c(Feature = "feature_id", "Gene Symbol" = "gene_name"))
+  expect_identical(feature_search_default(tab), "gene_name")
   genes <- unique(SummarizedExperiment::rowData(se)$gene_name)
-  expect_identical(gc$choices, genes)
+  expect_setequal(feature_search_names(tab, "gene_name"), genes)
   for (g in genes) {
-    expect_setequal(gc$lookup[[g]], eds$features()$feature_id[eds$features()$gene_name == g])
-    expect_length(gc$lookup[[g]], 2L)
+    expect_setequal(resolve_features(g, tab), eds$features()$feature_id[eds$features()$gene_name == g])
+    expect_length(resolve_features(g, tab), 2L)
   }
-  expect_null(eds$proteomics_choices("protein")$lookup)
+  expect_null(feature_search_names(tab, "protein_Id"))
 })
 
-test_that("CountQC gene-level: no gene -> feature lookup (search radio stays hidden)", {
-  eds <- new_explore_dataset(fx_countqc()$se)
-  expect_null(eds$proteomics_choices("gene")$lookup)
+test_that("CountQC gene-level: searched by feature only (search radio stays hidden)", {
+  tab <- new_explore_dataset(fx_countqc()$se)$feature_labels()
+  expect_identical(feature_search_modes(tab), c(Feature = "feature_id"))
+  expect_identical(feature_search_default(tab), "feature_id")
 })
 
 test_that("CrisprCountQC: subclass + sgrna_to_gene populated", {

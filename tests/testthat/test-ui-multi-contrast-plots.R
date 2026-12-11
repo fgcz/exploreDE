@@ -47,6 +47,57 @@ test_that("Contrast Scatter and Dot Plot draw a SAINTexpress result", {
   app$wait_for_idle()
   expect_identical(app_output_errors(app), character(0))
 
+  # Own class colours and FDR palette draw
+  src_before <- plot_src("multiScatterPlot")
+  app$set_inputs(multiScatterColBoth = "#FF0000", multiScatterFdrPalette = "Blues", multiScatterFdrReverse = TRUE)
+  app_wait_for(app, function() !identical(plot_src("multiScatterPlot"), src_before))
+  expect_identical(app_output_errors(app), character(0))
+
+  # Click and drag: The brushed features are labelled and listed; "Keep" adds
+  # them to the paste box, "Clear" empties it
+  brushed_rows <- function() {
+    app$get_js(
+      "$('#multiScatterBrushTable table.dataTable').length ? $('#multiScatterBrushTable table.dataTable').DataTable().rows().count() : 0"
+    )
+  }
+  app$set_inputs(
+    multiScatterBrush = list(
+      xmin = 1,
+      xmax = 100,
+      ymin = -100,
+      ymax = 100,
+      direction = "xy",
+      mapping = list(x = "x", y = "y")
+    ),
+    allow_no_input_binding_ = TRUE
+  )
+  app_wait_for(app, function() isTRUE(brushed_rows() > 0))
+  n_brushed <- brushed_rows()
+  expect_gt(n_brushed, 0)
+  # A brush set as an input is cleared when the plot redraws (the browser has
+  # no brush of its own), so send it again with the click
+  app$run_js(paste(
+    "Shiny.setInputValue('multiScatterBrush', {xmin: 1, xmax: 100, ymin: -100, ymax: 100, direction: 'xy',",
+    "mapping: {x: 'x', y: 'y'}}); $('#multiScatterKeepBrushed').click();"
+  ))
+  # Text inputs are debounced: Wait for the box to take the brushed ids
+  app_wait_for(app, function() grepl("\n", app$get_value(input = "multiScatterGenesText"), fixed = TRUE))
+  kept <- strsplit(app$get_value(input = "multiScatterGenesText"), "\n")[[1]]
+  expect_identical(kept[[1]], "A0QNF5")
+  expect_gte(length(kept), n_brushed)
+  # The download draws the labels the screen drew
+  app_open_subtab(app, "multiScatterTab", "Download")
+  app$set_inputs(multiScatterDlFormat = "PNG", multiScatterDlDPI = "72")
+  app_wait_download(app, "multiScatterDlPlot")
+  expect_gt(
+    file.size(app$get_download("multiScatterDlPlot", filename = file.path(tempdir(), "scatter-brushed-download.png"))),
+    0
+  )
+  app$click("multiScatterClearLabels")
+  app_wait_for(app, function() identical(app$get_value(input = "multiScatterGenesText"), ""))
+  expect_identical(app$get_value(input = "multiScatterGenesText"), "")
+  expect_identical(app_output_errors(app), character(0))
+
   # Interactive: A point per feature, each with hover text
   app$run_js("$('#multiScatterPlot').closest('.box').find('a[data-toggle=\"tab\"]:contains(\"Interactive\")').click()")
   n_points <- function() {

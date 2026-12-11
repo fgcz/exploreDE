@@ -346,7 +346,7 @@ observeEvent(
         if (input$dataToUpset == "Genes") {
           ec <- extract_comb(m1, as.character(combView))
           if (length(ec) >= 1) {
-            output$UpsetIntersectGenesUI <- renderUI(feature_list_ui(ec))
+            output$UpsetIntersectGenesUI <- renderUI(feature_list_ui(label_features(ec, labels = multiFeatureLabels())))
             # Read by the copy_link observer registered once at the top.
             upsetGeneListToCopy(paste0(ec, collapse = "\n"))
           } else {
@@ -508,7 +508,10 @@ observeEvent(
           if (input$dataToUpset == "Genes") {
             ec <- extract_comb(m1, as.character(combView))
             if (length(ec) >= 1) {
-              output$UpsetIntersectGenesUI <- renderUI(feature_list_ui(ec))
+              output$UpsetIntersectGenesUI <- renderUI(feature_list_ui(label_features(
+                ec,
+                labels = multiFeatureLabels()
+              )))
               # Update reactive val for clipboard
               upsetGeneListToCopy(paste0(ec, collapse = "\n"))
             } else {

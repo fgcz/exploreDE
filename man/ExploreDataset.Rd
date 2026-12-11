@@ -53,7 +53,8 @@ try(ExploreDataset$new())
     \item \href{#method-ExploreDataset-features}{\code{ExploreDataset$features()}}
     \item \href{#method-ExploreDataset-feature_ids}{\code{ExploreDataset$feature_ids()}}
     \item \href{#method-ExploreDataset-n_features}{\code{ExploreDataset$n_features()}}
-    \item \href{#method-ExploreDataset-feature_display}{\code{ExploreDataset$feature_display()}}
+    \item \href{#method-ExploreDataset-feature_labels}{\code{ExploreDataset$feature_labels()}}
+    \item \href{#method-ExploreDataset-feature_label_modes}{\code{ExploreDataset$feature_label_modes()}}
     \item \href{#method-ExploreDataset-assay_names}{\code{ExploreDataset$assay_names()}}
     \item \href{#method-ExploreDataset-has_assay}{\code{ExploreDataset$has_assay()}}
     \item \href{#method-ExploreDataset-assay}{\code{ExploreDataset$assay()}}
@@ -81,7 +82,6 @@ try(ExploreDataset$new())
     \item \href{#method-ExploreDataset-enrichment_table}{\code{ExploreDataset$enrichment_table()}}
     \item \href{#method-ExploreDataset-enrichment_filter}{\code{ExploreDataset$enrichment_filter()}}
     \item \href{#method-ExploreDataset-sgrna_to_gene}{\code{ExploreDataset$sgrna_to_gene()}}
-    \item \href{#method-ExploreDataset-proteomics_choices}{\code{ExploreDataset$proteomics_choices()}}
     \item \href{#method-ExploreDataset-all_pathways}{\code{ExploreDataset$all_pathways()}}
     \item \href{#method-ExploreDataset-source}{\code{ExploreDataset$source()}}
     \item \href{#method-ExploreDataset-format}{\code{ExploreDataset$format()}}
@@ -378,20 +378,31 @@ Implemented by subclasses.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-ExploreDataset-feature_display"></a>}}
-\if{latex}{\out{\hypertarget{method-ExploreDataset-feature_display}{}}}
-\subsection{\code{ExploreDataset$feature_display()}}{
-  Display names of features, named by feature ID.
+\if{html}{\out{<a id="method-ExploreDataset-feature_labels"></a>}}
+\if{latex}{\out{\hypertarget{method-ExploreDataset-feature_labels}{}}}
+\subsection{\code{ExploreDataset$feature_labels()}}{
+  Label table of the features, derived from \code{features()}: one row per feature, rownames are
+feature IDs. Columns \code{kind}, \code{symbol}, \code{accession}, \code{protein}, \code{peptide} and \code{site} say what is known of a
+feature; \code{label} (by gene symbol, else accession) and \code{label_protein} (by accession) are what it is
+called, each unique within the dataset: a peptide \verb{GENE SEQUENCE}, a site \verb{GENE S123}, a protein group
+by its leading accession. The app takes every feature label on a plot, in a picker, a hover or a
+download from this table.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ExploreDataset$feature_display(ids = NULL)}
+    \preformatted{ExploreDataset$feature_labels()}
     \if{html}{\out{</div>}}
   }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{ids}}{Feature IDs to look up; \code{NULL} (default) returns all features.}
-    }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ExploreDataset-feature_label_modes"></a>}}
+\if{latex}{\out{\hypertarget{method-ExploreDataset-feature_label_modes}{}}}
+\subsection{\code{ExploreDataset$feature_label_modes()}}{
+  Label modes the dataset offers, the default first: any of \code{gene_name} (by gene symbol),
+\code{protein_Id} (by accession) and \code{feature_id}, named as the app's "Label features by" choice shows them.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ExploreDataset$feature_label_modes()}
     \if{html}{\out{</div>}}
   }
 }
@@ -847,26 +858,6 @@ Implemented by subclasses.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ExploreDataset$sgrna_to_gene()}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-ExploreDataset-proteomics_choices"></a>}}
-\if{latex}{\out{\hypertarget{method-ExploreDataset-proteomics_choices}{}}}
-\subsection{\code{ExploreDataset$proteomics_choices()}}{
-  Choices and lookup for the proteomics feature picker, \code{list(choices, lookup)}; \code{NULL} when the
-dataset has none.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{ExploreDataset$proteomics_choices(kind = c("gene", "protein"))}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{kind}}{\code{"gene"} (default) or \code{"protein"}.}
-    }
     \if{html}{\out{</div>}}
   }
 }

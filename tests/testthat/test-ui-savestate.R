@@ -9,10 +9,22 @@ test_that("a session of a proteomics dataset is saved", {
   app <- app_session("save-proteomics", options = list(exploreDE.file = f))
   app$wait_for_value(output = "settingsTable", timeout = 180e3)
   app$wait_for_idle()
+
+  # "Label features by" is one setting: chosen on one tab, every tab has it
+  app_open_tab(app, "boxplotTab")
+  app$wait_for_js("$('#fb_label_by_boxplot input').length > 0")
+  expect_identical(app$get_value(input = "fb_label_by_boxplot"), "protein_Id")
+  app$set_inputs(fb_label_by_boxplot = "feature_id")
+  app$wait_for_idle()
+  expect_identical(app$get_value(input = "fb_label_by_volcano"), "feature_id")
+  expect_identical(app$get_value(input = "fb_label_by_heatmap"), "feature_id")
+  expect_identical(app_output_errors(app), character(0))
+
   app_open_tab(app, "saveStateTab")
   app$wait_for_js("!!$('#download_state_json').attr('href')")
   saved <- jsonlite::fromJSON(app$get_download("download_state_json"))
   expect_identical(saved$meta$fingerprint$omics, "proteomics")
+  expect_identical(saved$inputs$fb_label_by_boxplot, "feature_id")
   expect_true(app$get_js("Shiny.shinyapp.isConnected()"))
 })
 

@@ -206,7 +206,7 @@ if (eds$omics_class() == "proteomics") {
           )
         },
         content = function(file) {
-          tableToWrite <- eds$de(selectedContrast())
+          tableToWrite <- export_features(eds$de(selectedContrast()))
           export_excel_standard(
             df = tableToWrite,
             filename = file,
@@ -216,7 +216,8 @@ if (eds$omics_class() == "proteomics") {
         }
       )
 
-      seqAnnoDEG <- eds$de(selectedContrast())
+      # With the label the plots call each feature by, next to its id
+      seqAnnoDEG <- export_features(eds$de(selectedContrast()))
       # prolfqua lm_impute: Which estimates the detection limit made, readable
       # ("Measured" / "Imputed at detection limit"; de_estimate_label()).
       if ("estimate_type" %in% colnames(seqAnnoDEG)) {
@@ -271,6 +272,7 @@ if (eds$omics_class() == "proteomics") {
         seqAnnoDEG %>%
           dplyr::select(any_of(c(
             "feature_id",
+            "label",
             "protein_Id",
             "peptide_Id",
             "site",
@@ -287,6 +289,7 @@ if (eds$omics_class() == "proteomics") {
       )
       col_labels <- c(
         "feature_id" = "Feature ID",
+        "label" = "Label",
         "protein_Id" = "Protein ID",
         "peptide_Id" = "Peptide",
         "site" = "Site",

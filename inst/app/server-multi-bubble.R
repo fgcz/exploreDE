@@ -147,8 +147,11 @@ observeEvent(
       names(geneListBubble)
     )
 
-    # Remove NULLs
-    dfListBubble <- dfListBubble[!sapply(dfListBubble, is.null)]
+    # Only contrasts with pathways to show: A contrast with none (nothing
+    # significant, so an empty ORA) has a table of 0 rows, and adding the
+    # Contrast column to it below stopped the session.
+    dfListBubble <- Filter(function(x) !is.null(x) && nrow(x) > 0, dfListBubble)
+    req(length(dfListBubble) > 0)
 
     # get a list of pathways to extract/plot/highlight
     highlightListBubble <- setNames(

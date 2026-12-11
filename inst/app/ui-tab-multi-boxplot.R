@@ -56,6 +56,7 @@ tabItem(
           tabPanel(
             title = "Main settings",
             uiOutput("fb_search_mode_multiBoxplot"),
+            uiOutput("fb_label_mode_multiBoxplot"),
             selectizeInput(
               inputId = "multiBoxplotGenes",
               label = "Features for Boxplots:",

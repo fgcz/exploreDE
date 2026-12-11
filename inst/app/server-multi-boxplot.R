@@ -32,13 +32,9 @@ observe({
     )
   )
 
-  updateSelectizeInput(
-    session = session,
-    inputId = "multiBoxplotGenes",
-    choices = d$genes,
-    selected = "",
-    server = TRUE
-  )
+  labels <- multiFeatureLabels()
+  mode <- isolate(input$fb_search_by_multiBoxplot) %||% fb_search_default(labels)
+  fb_update_select("multiBoxplotGenes", fb_choices(mode, d$genes, labels), selected = "")
 
   updateSelectInput(
     session = session,
@@ -186,13 +182,7 @@ multiGenesReactive <- reactiveValues(genes = NULL)
 observeEvent(input$fb_search_by_multiBoxplot, ignoreInit = TRUE, {
   d <- multiBoxplotDataReactive()
   req(d)
-  updateSelectizeInput(
-    session,
-    "multiBoxplotGenes",
-    choices = search_mode_choices(input$fb_search_by_multiBoxplot, d$genes),
-    selected = NULL,
-    server = TRUE
-  )
+  fb_update_select("multiBoxplotGenes", fb_choices(input$fb_search_by_multiBoxplot, d$genes, multiFeatureLabels()))
   updateTextAreaInput(session, "multiBoxplotGenesText", value = "")
   multiGenesReactive$genes <- NULL
 })
@@ -208,20 +198,13 @@ observeEvent(
     d <- multiBoxplotDataReactive()
     req(d)
 
-    # Get all the genes that have been selected from the drop-downs
-    genesList1 <- if (!is.null(input$multiBoxplotGenes)) input$multiBoxplotGenes else character(0)
-
-    # Get all the genes that have been typed into the textbox
-    genesList2 <- if (!is.null(input$multiBoxplotGenesText)) {
-      strsplit(input$multiBoxplotGenesText, "\\ +|\\/+|\\,+|\n+|\r+|\n\r+|\t+")[[1]]
-    } else {
-      character(0)
-    }
-
-    genesUnlist <- unique(c(genesList1, genesList2))
-    genesUnlist <- genesUnlist[genesUnlist != ""]
-    # Proteomics: map gene symbols / protein IDs back to feature_ids
-    genesUnlist <- fb_resolve(genesUnlist, input$fb_search_by_multiBoxplot %||% "feature_id")
+    # The features picked from the drop-down and typed into the text box:
+    # feature ids, or any name features go by (label, gene symbol, protein ID)
+    labels <- multiFeatureLabels()
+    genesUnlist <- unique(c(
+      fb_resolve(input$multiBoxplotGenes, labels = labels),
+      fb_resolve_text(input$multiBoxplotGenesText, labels)
+    ))
     # Verify against first contrast genes
     genesUnlist <- genesUnlist[genesUnlist %in% d$genes]
 
@@ -254,7 +237,7 @@ observeEvent(
         orientation = "horizontal",
         add_rank_list(
           text = "Include these features in this order",
-          labels = multiGenesReactive$genes,
+          labels = fb_bucket_labels(multiGenesReactive$genes, multiFeatureLabels()),
           input_id = "multiBoxFeatureKeepBucket",
           options = sortable::sortable_options(multiDrag = TRUE)
         ),
@@ -553,6 +536,7 @@ observeEvent(
     input$multiBoxplotPlotBorder
     input$multiBoxplotColourP
     input$multiBoxplotShowLOD
+    fbLabelMode()
     # Colour dependencies
     # Watch for changes in Contrast Colours (for P-values)
     lapply(names(multiDeReactive$results), function(n) {
@@ -750,12 +734,11 @@ observeEvent(
     # Level labels (custom and/or "format condition names" line breaks)
     boxplot <- boxplot + scale_x_discrete(labels = mbLabels)
 
-    # Facet labels: "gene symbol\nfeature_id" for proteomics, as in the single
-    # boxplot; plain feature_id otherwise.
-    facetLabeller <- labeller(Feature = function(fids) {
-      gnames <- label_features(fids, "gene_name")
-      ifelse(gnames != fids, paste0(gnames, "\n", fids), fids)
-    })
+    # Facets are titled by the features' labels, as in the single boxplot:
+    # unique across the datasets compared, in the "Label features by" mode.
+    facetLabels <- multiFeatureLabels()
+    facetMode <- fbLabelMode()
+    facetLabeller <- labeller(Feature = function(fids) label_features(fids, facetMode, facetLabels))
 
     ylabToPlot <- if (multiBoxplotDataReactive()$dataType == "metabolomics") {
       input$multiBoxplotCounts
@@ -975,7 +958,7 @@ output$dlTable_multiBoxplotCounts <- downloadHandler(
     req(multiBoxplotCountsReactive()$countsBoxplot)
     d <- multiBoxplotCountsReactive()
 
-    data_to_export <- d$countsBoxplot
+    data_to_export <- export_features(d$countsBoxplot, multiFeatureLabels(), id_col = "Feature")
     values_sheet <- values_word(multiBoxplotDataReactive()$dataType)
 
     # If stats are requested
@@ -985,7 +968,8 @@ output$dlTable_multiBoxplotCounts <- downloadHandler(
       writeDataTable(wb, values_sheet, data_to_export, tableStyle = "TableStyleMedium9", withFilter = TRUE)
 
       addWorksheet(wb, "Statistics")
-      writeDataTable(wb, "Statistics", d$pvalueDF, tableStyle = "TableStyleMedium9", withFilter = TRUE)
+      stats_to_export <- export_features(d$pvalueDF, multiFeatureLabels(), id_col = "Feature")
+      writeDataTable(wb, "Statistics", stats_to_export, tableStyle = "TableStyleMedium9", withFilter = TRUE)
 
       saveWorkbook(wb, file, overwrite = TRUE)
     } else {

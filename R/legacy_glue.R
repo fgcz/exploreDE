@@ -114,7 +114,12 @@ multi_de_kind <- function(eds) {
 #'   records of one dataset share them.
 #' @return A named list with the legacy per-contrast Multi-DE shape.
 #' @noRd
-legacy_multi_contrast_from_eds <- function(eds, contrast, counts = multi_count_list(eds)) {
+legacy_multi_contrast_from_eds <- function(
+  eds,
+  contrast,
+  counts = multi_count_list(eds),
+  labels = eds$feature_labels()
+) {
   stopifnot(inherits(eds, "ExploreDataset"), contrast %in% eds$contrasts())
   cm <- eds$contrast_meta(contrast)
   grouping <- eds$primary_grouping()
@@ -183,6 +188,9 @@ legacy_multi_contrast_from_eds <- function(eds, contrast, counts = multi_count_l
     countList = counts$countList,
     countLog2 = counts$countLog2,
     genes = genes,
+    # What the dataset's features are called (ExploreDataset$feature_labels());
+    # one table for all its contrasts. The Multi DE tabs label features by it.
+    featureLabels = labels,
     allPathways = eds$all_pathways(),
     design = paste0(test, "--over--", ref),
     designLevels = c(test, ref),

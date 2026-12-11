@@ -94,15 +94,20 @@ ExploreDataset <- R6::R6Class(
     feature_ids = function() rownames(self$features()),
     #' @description Number of features: the number of rows of `features()`.
     n_features = function() nrow(self$features()),
-    #' @description Display names of features, named by feature ID.
-    #' @param ids Feature IDs to look up; `NULL` (default) returns all features.
-    feature_display = function(ids = NULL) {
-      f <- self$features()
-      if (is.null(ids)) {
-        ids <- rownames(f)
-      }
-      setNames(f[ids, "display_name"], ids)
+    #' @description Label table of the features, derived from `features()`: one row per feature, rownames are
+    #'   feature IDs. Columns `kind`, `symbol`, `accession`, `protein`, `peptide` and `site` say what is known of a
+    #'   feature; `label` (by gene symbol, else accession) and `label_protein` (by accession) are what it is
+    #'   called, each unique within the dataset: a peptide `GENE SEQUENCE`, a site `GENE S123`, a protein group
+    #'   by its leading accession. The app takes every feature label on a plot, in a picker, a hover or a
+    #'   download from this table.
+    feature_labels = function() {
+      private$.cached("feature_labels", function() {
+        feature_labels_from_features(self$features(), self$feature_id_kind())
+      })
     },
+    #' @description Label modes the dataset offers, the default first: any of `gene_name` (by gene symbol),
+    #'   `protein_Id` (by accession) and `feature_id`, named as the app's "Label features by" choice shows them.
+    feature_label_modes = function() feature_label_modes(self$feature_labels()),
 
     # ---- assays (assay_names + assay virtual; rest derived) ---------------
     #' @description Canonical names of the assays this dataset provides. Implemented by subclasses.
@@ -334,13 +339,6 @@ ExploreDataset <- R6::R6Class(
     # ---- domain extras (config-only) --------------------------------------
     #' @description Named character vector mapping sgRNA IDs to gene names (CRISPR datasets); `NULL` otherwise.
     sgrna_to_gene = function() private$.config$sgrna_to_gene,
-    #' @description Choices and lookup for the proteomics feature picker, `list(choices, lookup)`; `NULL` when the
-    #'   dataset has none.
-    #' @param kind `"gene"` (default) or `"protein"`.
-    proteomics_choices = function(kind = c("gene", "protein")) {
-      kind <- match.arg(kind)
-      private$.config$proteomics[[kind]]
-    },
 
     # ---- GO pathways (derived from features()) ----------------------------
     # Returns character vector of "GO:XXXXXXX term name" strings for use in

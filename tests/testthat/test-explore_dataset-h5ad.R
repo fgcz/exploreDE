@@ -476,11 +476,12 @@ test_that("rnaseq isoform h5ad: Gene Symbol lookup groups a gene's transcripts",
   out <- withr::local_tempfile(fileext = ".h5ad")
   build_explore_h5ad(p$counts, out = out, omics = "rnaseq", coldata = p$coldata, rowdata = rd)
   eds <- new_explore_dataset(out)
-  gc <- eds$proteomics_choices("gene")
-  expect_setequal(gc$choices, unique(rd$gene_name))
-  expect_length(gc$lookup[["G1"]], 2L)
-  expect_true(all(gc$lookup[["G1"]] %in% eds$feature_ids()))
-  expect_setequal(unlist(gc$lookup, use.names = FALSE), eds$feature_ids())
+  tab <- eds$feature_labels()
+  genes <- feature_search_names(tab, "gene_name")
+  expect_setequal(genes, unique(rd$gene_name))
+  expect_length(resolve_features("G1", tab), 2L)
+  expect_true(all(resolve_features("G1", tab) %in% eds$feature_ids()))
+  expect_setequal(resolve_features(genes, tab), eds$feature_ids())
 })
 
 test_that("a gene-level transcript_id list (SUSHI style) does not flip rnaseq to isoform", {
@@ -522,17 +523,22 @@ test_that("proteomics flavour: protein & phospho detected, peptide via override"
   expect_false(any(c("counts", "vst", "tpm", "fpkm") %in% e_prot$assay_names()))
   expect_identical(e_prot$primary_assay_name(), "intensities")
 
-  # proteomics_choices: gene lookup populated (from gene_name); protein choices
-  # populate only when the protein id differs from the feature id — i.e. at
-  # peptide/phospho level, NOT at protein level (matches the SE backend).
-  gp <- e_prot$proteomics_choices("gene")
-  expect_true(length(gp$choices) > 0)
-  expect_true(all(unlist(gp$lookup) %in% e_prot$feature_ids()))
-  # At peptide level feature_id = protein_Id_peptide, so protein choices populate
-  # and each resolves to real features.
-  pp <- e_pep$proteomics_choices("protein")
-  expect_true(length(pp$choices) > 0)
-  expect_true(all(unlist(pp$lookup) %in% e_pep$feature_ids()))
+  # "Search by": Gene Symbol (from gene_name) at every level; Protein ID only
+  # where the protein id differs from the feature id, i.e. at peptide/phospho
+  # level, NOT at protein level (as for the SE backend).
+  tp <- e_prot$feature_labels()
+  expect_identical(feature_search_modes(tp), c(Feature = "feature_id", "Gene Symbol" = "gene_name"))
+  expect_true(all(resolve_features(feature_search_names(tp, "gene_name"), tp) %in% e_prot$feature_ids()))
+  # At peptide level feature_id = protein_Id_peptide, so protein ids are
+  # offered and each resolves to real features (two peptides per protein).
+  tpep <- e_pep$feature_labels()
+  expect_identical(
+    feature_search_modes(tpep),
+    c(Feature = "feature_id", "Protein ID" = "protein_Id", "Gene Symbol" = "gene_name")
+  )
+  proteins <- feature_search_names(tpep, "protein_Id")
+  expect_length(proteins, 20L)
+  expect_setequal(resolve_features(proteins, tpep), e_pep$feature_ids())
 
   # Grouping falls back to a real sample-annotation column (no SUSHI "G_").
   expect_true(e_prot$primary_grouping() %in% colnames(e_prot$samples()))
@@ -631,9 +637,8 @@ test_that("a metabolomics .h5ad loads as intensity data of data_type metabolomic
   f <- eds$features()
   expect_identical(f["CD0001", "display_name"], "Metabolite 1")
   expect_identical(f["CD0030", "display_name"], "CD0030")
-  # No proteomics gene / protein pickers.
-  expect_null(eds$proteomics_choices("gene"))
-  expect_null(eds$proteomics_choices("protein"))
+  # Searched by feature only: no gene symbol or protein pickers
+  expect_identical(feature_search_modes(eds$feature_labels()), c(Feature = "feature_id"))
 })
 
 test_that("a metabolomics .h5ad carries its contrast and the volcano's DE columns", {

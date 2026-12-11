@@ -43,20 +43,18 @@ test_that("Proteomics protein-level: assay rownames remap via fid_lookup", {
   expect_true(all(rownames(m) %in% eds$feature_ids()))
 })
 
-test_that("Proteomics protein-level: proteomics_choices behaves correctly", {
+test_that("Proteomics protein-level: searched by gene symbol (the default) or feature", {
   fx <- fx_proteomics_protein()
   eds <- new_explore_dataset(fx$se)
+  tab <- eds$feature_labels()
 
-  # At protein-level: protein_Id == feature_id, so protein_choices is NULL
-  # (legacy convention — no separate lookup needed).
-  prot_choices <- eds$proteomics_choices("protein")
-  expect_null(prot_choices$choices)
-  expect_null(prot_choices$lookup)
-
-  # Gene lookups should still be populated if gene_name is present.
-  gene_choices <- eds$proteomics_choices("gene")
-  expect_gt(length(gene_choices$choices), 0L)
-  expect_true(is.list(gene_choices$lookup))
+  # At protein-level the protein ids are the feature ids: no Protein ID search
+  expect_identical(feature_search_modes(tab), c(Feature = "feature_id", "Gene Symbol" = "gene_name"))
+  expect_identical(feature_search_default(tab), "gene_name")
+  expect_null(feature_search_names(tab, "protein_Id"))
+  genes <- feature_search_names(tab, "gene_name")
+  expect_gt(length(genes), 0L)
+  expect_true(all(resolve_features(genes, tab) %in% eds$feature_ids()))
 })
 
 test_that("Proteomics protein-level: validator passes", {
@@ -217,16 +215,20 @@ test_that("the raw assay of proteomics data is the raw intensities when there ar
   expect_identical(eds$raw_assay(), eds$assay("intensities_raw"))
 })
 
-test_that("eds_proteomics_choices maps gene symbols and protein ids to feature ids", {
-  ch <- eds_proteomics_choices(
-    feature_id = c("P1~a", "P1~b", "P2~c", "P3"),
-    gene = c("G1", "G1", NA, "P3"),
-    protein = c("P1", "P1", "P2", "P3")
+test_that("gene symbols and protein ids each stand for all their features", {
+  tab <- feature_label_table(
+    c("P1~a", "P1~b", "P2~c"),
+    "peptide",
+    symbol = c("G1", "G1", NA),
+    protein = c("P1", "P1", "P2"),
+    peptide = c("a", "b", "c")
   )
-  expect_identical(ch$gene, list(choices = "G1", lookup = list(G1 = c("P1~a", "P1~b"))))
-  expect_identical(ch$protein, list(choices = c("P1", "P2"), lookup = list(P1 = c("P1~a", "P1~b"), P2 = "P2~c")))
+  expect_identical(feature_search_names(tab, "gene_name"), "G1")
+  expect_identical(feature_search_names(tab, "protein_Id"), c("P1", "P2"))
+  expect_identical(resolve_features("G1", tab), c("P1~a", "P1~b"))
+  expect_identical(resolve_features(c("P1", "P2"), tab), c("P1~a", "P1~b", "P2~c"))
   # Protein-level data: the protein ids are the feature ids
-  none <- list(choices = NULL, lookup = NULL)
-  expect_identical(eds_proteomics_choices(c("P1", "P2"), protein = c("P1", "P2"))$protein, none)
-  expect_identical(eds_proteomics_choices(c("P1", "P2"))$gene, none)
+  prot <- feature_label_table(c("P1", "P2"), "protein", protein = c("P1", "P2"))
+  expect_null(feature_search_names(prot, "protein_Id"))
+  expect_null(feature_search_names(prot, "gene_name"))
 })

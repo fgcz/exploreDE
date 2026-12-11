@@ -102,12 +102,7 @@ ExploreDatasetSE_CountQC <- R6::R6Class(
       # CRISPR Count QC inherits this .prep(); its rowData has no gene_id /
       # gene_name, so its feature ids are the guide ids (rownames).
       rd <- eds_genomics_features(se, cfg)
-      is_isoform <- identical(cfg$feature_id_kind, "isoform")
       private$.features_df <- rd
-
-      if (is_isoform && "gene_name" %in% colnames(rd)) {
-        private$.config$proteomics <- eds_isoform_gene_choices(rd$feature_id, rd$gene_name)
-      }
 
       private$.de_dfs <- list() # no DE
       private$.fid_lookup <- setNames(rd$feature_id, rownames(se))

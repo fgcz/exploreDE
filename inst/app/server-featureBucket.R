@@ -21,15 +21,72 @@ featureBucket <- reactiveValues(
   version = 0L
 )
 
-# "Search by" mode (Feature ID / Gene Symbol / Protein ID) of the bucket tabs
+# "Search by" mode (Feature / Gene Symbol / Protein ID) of the bucket tabs
 # (fb_input_tabs). ONE app-wide value, like activeContrast: A switch on any tab
 # clears the shared bucket and re-points every tab's selectize, so all their
-# radios have to show the same mode.
-fbSearchMode <- reactiveVal("feature_id")
+# radios have to show the same mode. By gene symbol where the dataset offers it
+# (proteomics, transcripts), else by feature (feature_search_default()).
+fbSearchMode <- reactiveVal(feature_search_default(eds$feature_labels()))
+
+# "Label features by" mode (Gene Symbol / Protein ID / Feature ID) of every
+# plot. ONE app-wide value too: A feature is called the same on every tab, and
+# the radios of all tabs (fb_label_tabs) show the same mode. "gene_name" is the
+# gene symbol where there is one, else the accession, else the id, so it is the
+# right default for every dataset.
+fbLabelMode <- reactiveVal("gene_name")
+
+# =============================================================================
+# Feature labels: the ONE place the app takes a feature's name from
+# =============================================================================
+# Every plot, picker, hover and download goes through the helpers below, which
+# read a label table (ExploreDataset$feature_labels(), R/feature_labels.R):
+# unique labels per feature, by gene symbol and by accession. Tabs of the
+# loaded dataset use its table (fb_labels()). The Multi DE tabs pass
+# multiFeatureLabels(), which also knows the features of linked datasets and
+# keeps labels unique across all of them.
+
+fb_labels <- function() eds$feature_labels()
+
+multiFeatureLabels <- reactive({
+  feature_labels_merge(c(list(fb_labels()), lapply(multiDeReactive$results, function(rec) rec$featureLabels)))
+})
+
+# Labels of feature ids in a label mode (default: the app-wide one). An id the
+# table does not have (a CRISPR gene, a pathway) is its own label.
+label_features <- function(ids, mode = NULL, labels = fb_labels(), width = NULL) {
+  feature_label(ids, labels, mode %||% fbLabelMode(), width)
+}
+
+# Plotting copy of a matrix with rownames swapped for display labels. Relabels
+# rownames rather than passing Heatmap(row_labels = ...) because ComplexHeatmap
+# errors on any explicit row_labels for a 0-row matrix (e.g. empty custom bucket).
+label_rows <- function(mat, mode = NULL, width = NULL, labels = fb_labels()) {
+  if (!NROW(mat)) {
+    return(mat)
+  }
+  rownames(mat) <- label_features(rownames(mat), mode, labels, width)
+  mat
+}
+
+# The label that stands next to a feature's id in a table: in the Feature ID
+# mode the default label, which says more than the id again.
+table_labels <- function(ids, labels = fb_labels()) {
+  mode <- fbLabelMode()
+  label_features(ids, if (identical(mode, "feature_id")) "gene_name" else mode, labels)
+}
+
+# Hover text of features: label, id and what else is known of them.
+hover_features <- function(ids, labels = fb_labels()) feature_hover(ids, labels, fbLabelMode())
+
+# A table for showing or downloading, with the features' label and annotation
+# (gene symbol, protein, peptide, site) next to their id.
+export_features <- function(df, labels = fb_labels(), id_col = "feature_id") {
+  feature_label_columns(df, labels, fbLabelMode(), id_col)
+}
 
 # --- API functions ---
 # The session's bucket and lookups around the pure helpers bucket_add(),
-# bucket_remove() and fb_resolve() (R/). seqAnnoReactive is set by
+# bucket_remove() and resolve_features() (R/). seqAnnoReactive is set by
 # server-boxplot.R, sourced after this file; it is read when they run.
 
 # Ids that may enter the bucket: the DE table's, or every feature of a
@@ -56,9 +113,110 @@ fb_clear <- function() {
   featureBucket$version <- isolate(featureBucket$version) + 1L
 }
 
-fb_resolve <- function(tokens, mode = "feature_id") {
-  lookups <- list(gene = eds$proteomics_choices("gene")$lookup, protein = eds$proteomics_choices("protein")$lookup)
-  resolve_features(tokens, mode, lookups, seqAnnoReactive$sa$feature_id)
+# Feature ids for names picked or typed: a feature id, or any name features go
+# by (label, gene symbol, accession, protein id, peptide), which gives all
+# features of that name. `mode` is not needed: the name says what it is. CRISPR
+# names stay as entered, since a gene the guides collapse to is a bucket entry
+# of its own.
+fb_resolve <- function(tokens, mode = NULL, labels = fb_labels()) {
+  resolve_features(tokens, if (length(eds$sgrna_to_gene())) NULL else labels)
+}
+
+# The same for a text box: names separated by commas, line breaks or spaces.
+fb_resolve_text <- function(text, labels = fb_labels()) {
+  resolve_feature_text(text, if (length(eds$sgrna_to_gene())) NULL else labels)
+}
+
+# The picker entries of all features of the loaded dataset, by feature: one
+# table per label mode, shared by all its pickers (tens of MB for 100 000
+# peptides).
+fbAllChoices <- reactive(feature_choices(fb_labels(), eds$feature_ids(), fbLabelMode()))
+
+# The loaded dataset's features in the order its pickers list gene symbols and
+# protein ids: by p-value (the primary contrast's DE table), then the rest.
+fb_search_order <- function() {
+  ids <- eds$feature_ids()
+  if (eds$has_de()) unique(c(eds$de(eds$primary_contrast())$feature_id, ids)) else ids
+}
+
+# The "Search by" default of a label table: Gene Symbol where offered.
+fb_search_default <- function(labels = fb_labels()) feature_search_default(labels)
+
+# What a picker offers in a "Search by" mode: by feature one entry per feature
+# (all of the loaded dataset, or `ids`), shown by its label and found by any of
+# its names; else the gene symbols or protein ids of those features
+# (feature_search_names()), each standing for all its features. A mode the
+# features have no names for lists them by feature.
+# The entries' labels follow the label mode only where a caller re-points its
+# picker on a switch: reading the mode here must not make the caller re-run.
+fb_choices <- function(mode = "feature_id", ids = NULL, labels = fb_labels()) {
+  named <- feature_search_names(labels, mode, ids %||% fb_search_order())
+  if (!is.null(named)) {
+    return(named)
+  }
+  if (is.null(ids)) isolate(fbAllChoices()) else feature_choices(labels, ids, isolate(fbLabelMode()))
+}
+
+# Point a picker at `choices`: fb_choices(), or plain names (values, named by
+# what to show). Typing searches the labels and, by feature, all their names.
+fb_update_select <- function(input_id, choices, selected = NULL) {
+  if (!is.data.frame(choices)) {
+    choices <- data.frame(
+      value = as.character(choices),
+      label = names(choices) %||% as.character(choices),
+      keys = rep("", length(choices)),
+      stringsAsFactors = FALSE
+    )
+  }
+  updateSelectizeInput(
+    session,
+    input_id,
+    choices = choices,
+    selected = selected,
+    server = TRUE,
+    options = feature_choice_options()
+  )
+}
+
+# The names a pattern is matched against in a "Search by" mode: by feature
+# every name the features go by, else the gene symbols or protein ids.
+fb_pattern_names <- function(mode, labels = fb_labels()) {
+  feature_search_names(labels, mode) %||% feature_names(labels)
+}
+
+# The entries of a bucket (sortable rank list): features shown by their label
+# in the app-wide label mode, with the id as tooltip (long ids, e.g. phospho
+# sites with several peptides, never fit). Named, so that sortable returns the
+# feature_id itself (data-rank-id), not the visible text. The mode is read
+# isolated: A switch relabels the drawn buckets in the browser
+# (fb_relabel_buckets()) instead of redrawing them, which would lose each
+# tab's order and exclusions.
+fb_bucket_labels <- function(features, labels = fb_labels()) {
+  if (!length(features)) {
+    return(NULL)
+  }
+  shown <- label_features(features, isolate(fbLabelMode()), labels)
+  setNames(lapply(seq_along(features), function(i) tags$span(title = features[i], shown[i])), features)
+}
+
+# Relabel the entries of every drawn bucket (hidden tabs' too) in the current
+# label mode, keeping their order and which list they are in.
+fb_relabel_buckets <- function(features = isolate(featureBucket$features)) {
+  if (!length(features)) {
+    return(invisible())
+  }
+  shown <- as.list(stats::setNames(label_features(features), features))
+  shinyjs::runjs(sprintf(
+    paste(
+      "(function(m) {",
+      "  document.querySelectorAll('.fb-bucket .rank-list-item[data-rank-id]').forEach(function(el) {",
+      "    var id = el.getAttribute('data-rank-id'), span = el.querySelector('span');",
+      "    if (span && Object.prototype.hasOwnProperty.call(m, id)) span.textContent = m[id];",
+      "  });",
+      "})(%s);"
+    ),
+    jsonlite::toJSON(shown, auto_unbox = TRUE)
+  ))
 }
 
 # --- Centralised bucket UI rendering (one per participating tab) ---
@@ -96,10 +254,7 @@ lapply(fb_tabs, function(tab) {
           hidden_bucket
         )
       } else {
-        # Long IDs (e.g. phospho sites with several peptides) are cut off with
-        # an ellipsis; hovering shows the full ID. Named labels make sortable
-        # return the feature_id itself (data-rank-id), not the visible text.
-        labels <- setNames(lapply(features, function(f) tags$span(title = f, f)), features)
+        labels <- fb_bucket_labels(features)
         div(
           class = "fb-bucket",
           tags$style(HTML(
@@ -143,9 +298,9 @@ lapply(fb_tabs, function(tab) {
 # inputs last contributed, so a feature removed from the selectize (its "x"),
 # deleted from the text box or no longer matched by the pattern also leaves
 # the bucket, not just the input. The pattern is matched against the names
-# the tab's picker offers (feature IDs, gene symbols or protein IDs; gene
-# names when CRISPR guides are collapsed), so its matches resolve to feature
-# IDs like typed names do.
+# features go by (ids, labels, gene symbols, accessions, peptides; in the
+# gene symbol or protein ID mode only those; gene names when CRISPR guides are
+# collapsed), so its matches resolve to feature IDs like typed names do.
 lapply(c("boxplot", "volcano", "heatmap"), function(tab) {
   sel_id <- paste0("fb_select_", tab)
   text_id <- paste0("fb_text_", tab)
@@ -166,13 +321,12 @@ lapply(c("boxplot", "volcano", "heatmap"), function(tab) {
     ignoreNULL = FALSE,
     ignoreInit = TRUE,
     {
-      search_mode <- input[[paste0("fb_search_by_", tab)]] %||% "feature_id"
       pattern <- trimws(pattern_val() %||% "")
       matched <- if (nzchar(pattern)) {
         candidates <- if (eds$data_type() == "CrisprCountQC" && identical(input[[collapse_id]], "gene")) {
           sort(unique(eds$sgrna_to_gene()))
         } else {
-          search_mode_choices(search_mode, eds$feature_ids())
+          fb_pattern_names(fbSearchMode())
         }
         match_feature_pattern(pattern, candidates, regex = isTRUE(regex_val()))
       } else {
@@ -180,10 +334,9 @@ lapply(c("boxplot", "volcano", "heatmap"), function(tab) {
       }
       # The cap counts features: a protein ID or gene symbol can stand for
       # many peptides or sites.
-      pattern_ids <- cap_pattern_features(matched, function(x) fb_resolve(x, search_mode))
+      pattern_ids <- cap_pattern_features(matched, fb_resolve)
       pattern_info(fb_pattern_message(pattern, matched, pattern_ids))
-      genes <- c(input[[sel_id]] %||% character(0), parse_gene_text(input[[text_id]]))
-      genes <- unique(c(fb_resolve(genes, search_mode), pattern_ids))
+      genes <- unique(c(fb_resolve(input[[sel_id]]), fb_resolve_text(input[[text_id]]), pattern_ids))
       fb_remove(setdiff(contributed, genes))
       fb_add(genes)
       contributed <<- genes
@@ -192,11 +345,13 @@ lapply(c("boxplot", "volcano", "heatmap"), function(tab) {
   output[[paste0("fb_pattern_info_", tab)]] <- renderText(pattern_info())
 })
 
-# Empty the selectize, text and pattern boxes of every bucket tab, offering
-# `choices` in the selectize (the reset and the search-mode handlers below).
-fb_clear_inputs <- function(choices) {
+# Empty the selectize, text and pattern boxes of every bucket tab; the
+# selectize offers the choices of the current search mode (the reset and the
+# search-mode handlers below).
+fb_clear_inputs <- function() {
+  choices <- fb_choices(fbSearchMode())
   for (t in fb_input_tabs) {
-    updateSelectizeInput(session, paste0("fb_select_", t), choices = choices, selected = NULL, server = TRUE)
+    fb_update_select(paste0("fb_select_", t), choices)
     updateTextAreaInput(session, paste0("fb_text_", t), value = "")
     updateTextInput(session, paste0("fb_pattern_", t), value = "")
   }
@@ -232,7 +387,7 @@ lapply(fb_reset_tabs, function(tab) {
     fb_clear()
     # Clear the inputs of ALL tabs, respecting the current search mode so
     # choices stay consistent
-    fb_clear_inputs(search_mode_choices(fbSearchMode(), eds$feature_ids()))
+    fb_clear_inputs()
     # Clear volcano staged genes
     volcanoStagedGenes$brushGenes <- character(0)
     # Boxplot / barplot / custom heatmap are NOT nulled here: They follow their
@@ -247,121 +402,88 @@ lapply(fb_reset_tabs, function(tab) {
 })
 
 # =============================================================================
-# Feature label mode (proteomics): which ID to print on heatmap rows / biplot
-# arrows. Inverts the proteomics_choices lookups (label -> feature_ids) into a
-# feature_id -> label map, so it works for both the SE and h5ad backends.
+# Feature label mode: the "Label features by" radio of each tab that draws
+# feature names. Shown when the features can be called more than one way
+# (feature_label_modes(): proteomics and metabolomics). All radios set the one
+# app-wide fbLabelMode and follow it, so a saved session's radios restore it.
 # =============================================================================
 
-feature_label_map <- function(mode = "feature_id") {
-  kind <- switch(mode, gene_name = "gene", protein_Id = "protein", NULL)
-  if (is.null(kind)) {
-    return(NULL)
-  }
-  lookup <- eds$proteomics_choices(kind)$lookup
-  if (is.null(lookup)) {
-    return(NULL)
-  }
-  setNames(rep(names(lookup), lengths(lookup)), unlist(lookup, use.names = FALSE))
-}
+fb_label_tabs <- c(
+  "boxplot",
+  "heatmap",
+  "ordination",
+  "volcano",
+  "multiBoxplot",
+  "multiTile",
+  "multiScatter",
+  "multiDot"
+)
 
-# Map feature_ids to display labels; falls back to the feature_id when a
-# feature has no label in the chosen mode.
-label_features <- function(ids, mode = "feature_id") {
-  map <- feature_label_map(mode %||% "feature_id")
-  if (is.null(map)) {
-    return(ids)
-  }
-  labs <- unname(map[ids])
-  ifelse(is.na(labs) | !nzchar(labs), ids, labs)
-}
-
-# Plotting copy of a matrix with rownames swapped for display labels. Relabels
-# rownames rather than passing Heatmap(row_labels = ...) because ComplexHeatmap
-# errors on any explicit row_labels for a 0-row matrix (e.g. empty custom bucket).
-label_rows <- function(mat, mode = "feature_id", width = NULL) {
-  if (!NROW(mat)) {
-    return(mat)
-  }
-  labs <- label_features(rownames(mat), mode)
-  if (!is.null(width)) {
-    labs <- substr(labs, 1, width)
-  }
-  rownames(mat) <- labs
-  mat
-}
-
-lapply(c("heatmap", "ordination", "volcano", "multiTile", "multiScatter", "multiDot"), function(tab) {
+lapply(fb_label_tabs, function(tab) {
+  radio_id <- paste0("fb_label_by_", tab)
   output[[paste0("fb_label_mode_", tab)]] <- renderUI({
-    # Isoform feature_ids already carry the gene symbol (Gene_ENST...), and
-    # labelling by symbol alone would make a gene's transcripts indistinguishable.
-    req(!identical(eds$feature_id_kind(), "isoform"))
-    has_gene <- !is.null(eds$proteomics_choices("gene")$lookup)
-    has_protein <- !is.null(eds$proteomics_choices("protein")$lookup)
-    req(has_gene || has_protein)
-
-    choices <- c("Feature ID" = "feature_id")
-    if (has_protein) {
-      choices <- c(choices, "Protein ID" = "protein_Id")
-    }
-    if (has_gene) {
-      choices <- c(choices, "Gene Symbol" = "gene_name")
-    }
-
+    modes <- feature_label_modes(if (startsWith(tab, "multi")) multiFeatureLabels() else fb_labels())
+    req(length(modes) > 1)
+    current <- isolate(fbLabelMode())
     radioButtons(
-      inputId = paste0("fb_label_by_", tab),
+      inputId = radio_id,
       label = "Label features by:",
-      choices = choices,
-      selected = if (has_gene) "gene_name" else "feature_id",
+      choices = modes,
+      selected = if (current %in% modes) current else modes[[1]],
       inline = TRUE
     )
   })
-  # Render even while its settings tab is hidden: plots read the radio's value,
-  # and an unrendered radio is NULL, so the Gene Symbol default would silently
-  # fall back to feature IDs until someone opened that tab.
+  # Render even while its settings tab is hidden, so that the radio a saved
+  # session restores exists before its tab is opened.
   outputOptions(output, paste0("fb_label_mode_", tab), suspendWhenHidden = FALSE)
+
+  observeEvent(input[[radio_id]], {
+    mode <- input[[radio_id]]
+    if (identical(mode, fbLabelMode())) {
+      return()
+    }
+    fbLabelMode(mode)
+    for (t in setdiff(fb_label_tabs, tab)) {
+      updateRadioButtons(session, paste0("fb_label_by_", t), selected = mode)
+    }
+  })
+})
+
+# The buckets show features by their label: follow the mode.
+observeEvent(fbLabelMode(), ignoreInit = TRUE, fb_relabel_buckets())
+
+# The pickers of the bucket tabs show features by their label: follow the mode.
+observeEvent(fbLabelMode(), ignoreInit = TRUE, {
+  req(identical(fbSearchMode(), "feature_id"))
+  choices <- fb_choices("feature_id")
+  for (t in fb_input_tabs) {
+    fb_update_select(paste0("fb_select_", t), choices, selected = input[[paste0("fb_select_", t)]])
+  }
 })
 
 # =============================================================================
-# Phase 8: Gene Symbol Search (sub-protein proteomics)
+# "Search by": Feature / Protein ID / Gene Symbol
 # =============================================================================
 
-# Selectize choices for a "Search by" mode; `default` is used in feature_id mode
-# (or when the chosen lookup is absent).
-search_mode_choices <- function(mode, default) {
-  gene_ch <- eds$proteomics_choices("gene")$choices
-  protein_ch <- eds$proteomics_choices("protein")$choices
-  if (identical(mode, "gene_name") && !is.null(gene_ch)) {
-    return(gene_ch)
-  }
-  if (identical(mode, "protein_Id") && !is.null(protein_ch)) {
-    return(protein_ch)
-  }
-  default
-}
-
-# Multi DE tabs manage their own selectize / clearing (see server-multi-*.R).
+# The "Search by" radio, from the label table (feature_search_modes()). By
+# feature a picker lists every feature by its label and finds it by any of its
+# names; the other modes list gene symbols or protein IDs, each standing for
+# all its features. Gene Symbol is the default where offered. The Multi DE
+# tabs read the label table of all their datasets and manage their own
+# selectize / clearing (see server-multi-*.R).
 lapply(c(fb_input_tabs, "correlation", "multiBoxplot", "multiTile", "multiScatter", "multiDot"), function(tab) {
   output[[paste0("fb_search_mode_", tab)]] <- renderUI({
-    # Only show radio when at least one alternative lookup exists
-    has_gene <- !is.null(eds$proteomics_choices("gene")$lookup)
-    has_protein <- !is.null(eds$proteomics_choices("protein")$lookup)
-    req(has_gene || has_protein)
-
-    choices <- c("Feature ID" = "feature_id")
-    if (has_protein) {
-      choices <- c(choices, "Protein ID" = "protein_Id")
-    }
-    if (has_gene) {
-      choices <- c(choices, "Gene Symbol" = "gene_name")
-    }
-
+    labels <- if (startsWith(tab, "multi")) multiFeatureLabels() else fb_labels()
+    choices <- feature_search_modes(labels)
+    req(length(choices) > 1)
+    # Bucket tabs open on the app-wide mode; a radio first drawn later (e.g.
+    # Heatmap > Custom) must not reset it.
+    current <- if (tab %in% fb_input_tabs) isolate(fbSearchMode()) else feature_search_default(labels)
     radioButtons(
       inputId = paste0("fb_search_by_", tab),
       label = "Search by:",
       choices = choices,
-      # Bucket tabs open on the app-wide mode; a radio first drawn later (e.g.
-      # Heatmap > Custom) must not reset it to Feature ID.
-      selected = if (tab %in% fb_input_tabs) isolate(fbSearchMode()) else "feature_id",
+      selected = if (current %in% choices) current else feature_search_default(labels),
       inline = TRUE
     )
   })
@@ -390,7 +512,7 @@ lapply(fb_input_tabs, function(tab) {
     # tab's bucket, so they are not nulled here (see the reset handler above).
     fb_clear()
     # Empty every tab's inputs, with the selectize choices of the new mode
-    fb_clear_inputs(search_mode_choices(mode, eds$feature_ids()))
+    fb_clear_inputs()
     volcanoStagedGenes$brushGenes <- character(0)
   })
 })

@@ -103,7 +103,8 @@ test_that("a sample ratio is defined, plotted next to a contrast and removed", {
   app_open_subtab(app, "heatmapTab", "Download")
   app_wait_download(app, "dlTable_heatmapRatios")
   values <- openxlsx::read.xlsx(app$get_download("dlTable_heatmapRatios"))
-  expect_identical(colnames(values), c("feature_id", "diff_45", "diff_vs_undiff"))
+  # gene_symbol: Some demo genes' ids are their symbol made unique (TBCE_ENSG...)
+  expect_identical(colnames(values), c("feature_id", "gene_symbol", "diff_45", "diff_vs_undiff"))
   expect_identical(nrow(values), 50L)
   expect_false(anyNA(values))
   # Fewer than 2 features is not a heatmap: the smallest is 2

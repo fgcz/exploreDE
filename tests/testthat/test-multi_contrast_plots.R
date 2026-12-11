@@ -81,6 +81,39 @@ test_that("two contrasts are matched per feature, with significance classes", {
   expect_identical(as.character(lfc$class), c("A only", "Neither", "B only"))
 })
 
+test_that("the scatter takes its class colours and FDR palette, static and interactive alike", {
+  a <- rec_of(c("p1", "p2", "p3", "p4"), c(2, -1, 0.1, 3), c(0, 0.01, 0.5, 0.2))
+  b <- rec_of(c("p1", "p2", "p3", "p4"), c(1.5, 0.2, -2, 1), c(0.001, 0.9, 0.04, 0.6))
+  tab <- multi_pair_table(a, b, names_xy = c("A", "B"))
+  cols <- c("#111111", "#222222", "#333333", "#444444")
+  # p1 both, p2 A only, p3 B only, p4 neither
+  built <- ggplot2::ggplot_build(multi_pair_scatter(tab, "A", "B", class_colours = cols))
+  points <- built$data[[4]]
+  expect_setequal(points$colour, cols)
+  expect_identical(
+    unname(stats::setNames(points$colour, built$plot$layers[[4]]$data$feature_id)[c("p1", "p2", "p3", "p4")]),
+    cols
+  )
+  w <- plotly::plotly_build(multi_pair_plotly(tab, "A", "B", class_colours = cols))$x
+  expect_setequal(vapply(w$data, function(t) t$marker$color, ""), cols)
+
+  # Lower FDR: the palette from the least significant to the most, or reversed
+  expect_identical(.multi_fdr_colours("Blues"), rev(grDevices::hcl.colors(9, "Blues")))
+  expect_identical(.multi_fdr_colours("Blues", reverse = TRUE), grDevices::hcl.colors(9, "Blues"))
+  fdr_plot <- function(...) multi_pair_scatter(tab, "A", "B", colour_by = "fdr", ...)
+  scale_cols <- function(p) ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")$palette(c(0, 1))
+  expect_false(identical(scale_cols(fdr_plot(fdr_palette = "Blues")), scale_cols(fdr_plot(fdr_palette = "Reds"))))
+  expect_identical(
+    scale_cols(fdr_plot(fdr_palette = "Reds", fdr_reverse = TRUE)),
+    rev(scale_cols(fdr_plot(fdr_palette = "Reds")))
+  )
+  scale <- plotly::plotly_build(multi_pair_plotly(tab, "A", "B", colour_by = "fdr", fdr_palette = "Greens"))$x
+  expect_identical(
+    vapply(scale$data[[1]]$marker$colorscale, `[[`, "", 2),
+    .multi_fdr_colours("Greens")
+  )
+})
+
 test_that("the scatter builds, with labels and either colouring", {
   set.seed(1)
   ids <- sprintf("p%02d", 1:40)
@@ -93,6 +126,11 @@ test_that("the scatter builds, with labels and either colouring", {
     expect_no_warning(ggplot2::ggplot_build(p))
   }
   expect_match(p$labels$subtitle, "1 in one contrast only, drawn hollow", fixed = TRUE)
+  # Labels overlapping more than max_overlaps others are left out by ggrepel
+  repel <- function(p) Filter(function(l) inherits(l$geom, "GeomLabelRepel"), p$layers)[[1]]
+  expect_identical(repel(p)$geom_params$max.overlaps, Inf)
+  p10 <- multi_pair_scatter(tab, "A", "B", labels = c(p02 = "Gene2"), max_overlaps = 10)
+  expect_identical(repel(p10)$geom_params$max.overlaps, 10)
   expect_match(
     multi_pair_scatter(multi_pair_table(a, b), "A", "B")$labels$subtitle,
     "left out",

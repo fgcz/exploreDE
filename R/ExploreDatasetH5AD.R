@@ -635,10 +635,7 @@ ExploreDatasetH5AD <- R6::R6Class(
 
       var$feature_id <- rownames(var)
 
-      dfield <- cfg$display_name_field
-      var$display_name <- if (dfield %in% colnames(var)) as.character(var[[dfield]]) else var$feature_id
-      blank <- is.na(var$display_name) | !nzchar(var$display_name)
-      var$display_name[blank] <- var$feature_id[blank]
+      var$display_name <- eds_display_name(var$feature_id, var[[cfg$display_name_field]])
 
       # Canonical GO label columns -> the "GO BP/MF/CC" the app's
       # all_pathways() and menu has_go check expect.
@@ -648,24 +645,6 @@ ExploreDatasetH5AD <- R6::R6Class(
       }
 
       private$.features_df <- var
-
-      # proteomics_choices: the gene / protein lookup maps that drive the
-      # proteomics-only feature picker (server-featureBucket / server-correlation).
-      if (identical(cfg$omics_class, "proteomics") && cfg$data_type != "metabolomics") {
-        gcol <- .h5ad_role_col(colnames(var), "symbol")
-        pcol <- .h5ad_role_col(colnames(var), "protein_id")
-        private$.config$proteomics <- eds_proteomics_choices(
-          var$feature_id,
-          gene = if (!is.null(gcol)) var[[gcol]],
-          protein = if (!is.null(pcol)) var[[pcol]]
-        )
-      } else if (identical(cfg$feature_id_kind, "isoform")) {
-        # Isoform RNA-seq: gene symbol -> transcripts, as for the SE backends.
-        gcol <- .h5ad_role_col(colnames(var), "symbol")
-        if (!is.null(gcol)) {
-          private$.config$proteomics <- eds_isoform_gene_choices(var$feature_id, var[[gcol]])
-        }
-      }
 
       # de_dfs: canonical varm + the feature columns the app modules expect;
       # eds_finalise_de() adds the legacy aliases and usedInTest, and sorts.

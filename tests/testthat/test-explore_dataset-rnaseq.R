@@ -96,19 +96,23 @@ test_that("RNA-seq isoform-level: feature_id_kind = isoform", {
   expect_silent(validate_explore_dataset(eds))
 })
 
-test_that("RNA-seq isoform-level: Gene Symbol lookup covers every transcript", {
+test_that("RNA-seq isoform-level: searching by gene symbol covers every transcript", {
   eds <- new_explore_dataset(fx_rnaseq_isoform()$se)
   f <- eds$features()
-  gc <- eds$proteomics_choices("gene")
-  expect_false(is.null(gc$lookup))
-  expect_setequal(gc$choices, unique(f$gene_name[!is.na(f$gene_name) & nzchar(f$gene_name)]))
-  expect_setequal(unlist(gc$lookup, use.names = FALSE), f$feature_id[!is.na(f$gene_name) & nzchar(f$gene_name)])
-  g <- names(which.max(lengths(gc$lookup)))
-  expect_setequal(gc$lookup[[g]], f$feature_id[f$gene_name %in% g])
+  tab <- eds$feature_labels()
+  named <- !is.na(f$gene_name) & nzchar(f$gene_name)
+  expect_identical(feature_search_default(tab), "gene_name")
+  genes <- feature_search_names(tab, "gene_name")
+  expect_setequal(genes, unique(f$gene_name[named]))
+  expect_setequal(resolve_features(genes, tab), f$feature_id[named])
+  g <- names(which.max(table(f$gene_name[named])))
+  expect_setequal(resolve_features(g, tab), f$feature_id[f$gene_name %in% g])
 })
 
-test_that("RNA-seq gene-level: no gene -> feature lookup", {
-  expect_null(new_explore_dataset(fx_rnaseq_gene()$se)$proteomics_choices("gene")$lookup)
+test_that("RNA-seq gene-level: searched by feature only", {
+  tab <- new_explore_dataset(fx_rnaseq_gene()$se)$feature_labels()
+  expect_identical(feature_search_modes(tab), c(Feature = "feature_id"))
+  expect_identical(feature_search_default(tab), "feature_id")
 })
 
 test_that("RNA-seq: FPKM and TPM are offered only with feature lengths", {

@@ -129,7 +129,6 @@ ExploreDatasetSE_RNASeq <- R6::R6Class(
       cfg <- private$.config
 
       rd <- eds_genomics_features(se, cfg)
-      is_isoform <- identical(cfg$feature_id_kind, "isoform")
 
       # fid_lookup: SE rowname → new feature_id. Built BEFORE sorting so the
       # vector alignment (rd[i]$feature_id ↔ rownames(se)[i]) is preserved.
@@ -150,11 +149,6 @@ ExploreDatasetSE_RNASeq <- R6::R6Class(
         rd <- rd[order(rd[[pval_col]], na.last = TRUE), , drop = FALSE]
       }
       private$.features_df <- rd
-
-      # After the p-value sort, so Gene Symbol choices list significant genes first.
-      if (is_isoform && "gene_name" %in% colnames(rd)) {
-        private$.config$proteomics <- eds_isoform_gene_choices(rd$feature_id, rd$gene_name)
-      }
 
       # RNA-seq has DE columns inline in rowData (one contrast).
       contrast <- cfg$primary_contrast

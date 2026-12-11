@@ -26,21 +26,33 @@
   list(names = cols, levels = stats::setNames(levels, cols))
 }
 
-# Flavour (protein / phospho / peptide) and SAINT, from the first contrast's
+# The frame the feature annotation is read from, columns standardised: the
+# first contrast's (the annotation in front of its statistics), or the
+# rowData$annotation of a prolfquapp >= 2.10 result without contrasts. NULL
+# when there is neither.
+.se_proteomics_reference <- function(se, contrasts) {
+  rd <- SummarizedExperiment::rowData(se)
+  name <- if (length(contrasts)) {
+    paste0("constrast_", contrasts[1])
+  } else if ("annotation" %in% names(rd)) {
+    "annotation"
+  }
+  if (is.null(name)) {
+    return(NULL)
+  }
+  ref <- standardise_columns(data.frame(rd[[name]], check.names = FALSE, stringsAsFactors = FALSE))
+  if ("protein_Id" %in% colnames(ref)) ref else NULL
+}
+
+# Flavour (protein / phospho / peptide) and SAINT, from the reference frame's
 # columns as standardise_columns() names them (it leaves SaintScore as-is).
 # data_type names the flavour, so server modules can dispatch on it;
 # omics_class keeps the umbrella.
 .se_proteomics_flavour <- function(se, contrasts) {
-  if (!length(contrasts)) {
+  df1 <- .se_proteomics_reference(se, contrasts)
+  if (is.null(df1)) {
     return(list(feature_id_kind = "protein", data_type = "proteomics", saint = FALSE))
   }
-  df1 <- standardise_columns(
-    data.frame(
-      SummarizedExperiment::rowData(se)[[paste0("constrast_", contrasts[1])]],
-      check.names = FALSE,
-      stringsAsFactors = FALSE
-    )
-  )
   kind <- if ("site" %in% colnames(df1)) {
     "phospho"
   } else if ("peptide_Id" %in% colnames(df1)) {
@@ -271,17 +283,6 @@ ExploreDatasetSE_Proteomics <- R6::R6Class(
       se <- private$.se
       contrasts <- self$contrasts()
 
-      if (!length(contrasts)) {
-        private$.features_df <- data.frame(
-          feature_id = rownames(se),
-          display_name = rownames(se),
-          row.names = rownames(se)
-        )
-        private$.de_dfs <- list()
-        private$.fid_lookup <- setNames(rownames(se), rownames(se))
-        return(invisible(NULL))
-      }
-
       # Extract and standardise each contrast DataFrame. Uses the
       # package-level standardise_columns() so DE columns are renamed to
       # legacy `log2Ratio` / `pValue` / `fdr` (matches gStoreList$seqAnnoList).
@@ -308,7 +309,19 @@ ExploreDatasetSE_Proteomics <- R6::R6Class(
 
       # Reference DataFrame (first contrast, NOT yet sorted by p-value) so
       # feature_id ↔ rownames(se) alignment is preserved for the fid_lookup.
-      ref_df <- std_dfs[[1]]
+      # Without contrasts the annotation frame of a prolfquapp >= 2.10 result
+      # stands in, so its features keep their gene symbols and protein ids.
+      ref_df <- if (length(contrasts)) std_dfs[[1]] else .se_proteomics_reference(se, contrasts)
+      if (is.null(ref_df)) {
+        private$.features_df <- data.frame(
+          feature_id = rownames(se),
+          display_name = rownames(se),
+          row.names = rownames(se)
+        )
+        private$.de_dfs <- list()
+        private$.fid_lookup <- setNames(rownames(se), rownames(se))
+        return(invisible(NULL))
+      }
       rownames(ref_df) <- rownames(se)[seq_len(nrow(ref_df))]
       ref_df$feature_id <- build_feature_id(ref_df)
 
@@ -317,28 +330,13 @@ ExploreDatasetSE_Proteomics <- R6::R6Class(
 
       # At protein-level, the built feature_id equals protein_Id — legacy
       # convert_proteomics_se drops the redundant protein_Id column in that
-      # case. Replicate so eds$proteomics_choices("protein") matches
-      # gs$protein_choices behaviour (NULL for protein-level data).
+      # case, and so does this.
       if ("protein_Id" %in% colnames(ref_df) && identical(ref_df$feature_id, ref_df$protein_Id)) {
         ref_df$protein_Id <- NULL
       }
 
-      # features_df: ref_df with display_name (gene_name → protein_Id →
-      # feature_id fallback chain).
-      display_priority <- c("gene_name", "protein_Id")
-      display_priority <- intersect(display_priority, colnames(ref_df))
-      display <- rep(NA_character_, nrow(ref_df))
-      for (col in display_priority) {
-        blank <- is.na(display) | !nzchar(display)
-        if (!any(blank)) {
-          break
-        }
-        vals <- as.character(ref_df[[col]])
-        display[blank] <- vals[blank]
-      }
-      blank <- is.na(display) | !nzchar(display)
-      display[blank] <- ref_df$feature_id[blank]
-      ref_df$display_name <- display
+      # display_name: gene_name → protein_Id → feature_id
+      ref_df$display_name <- eds_display_name(ref_df$feature_id, ref_df[["gene_name"]], ref_df[["protein_Id"]])
 
       # Tidy description if present.
       if ("description" %in% colnames(ref_df)) {
@@ -366,12 +364,6 @@ ExploreDatasetSE_Proteomics <- R6::R6Class(
         contrasts
       )
       private$.de_dfs <- de_dfs
-
-      # proteomics_choices: gene/protein lookup maps used by the
-      # proteomics-only feature picker UI. protein_Id will have been dropped
-      # already if it was redundant.
-      sa1 <- de_dfs[[1]]
-      private$.config$proteomics <- eds_proteomics_choices(sa1$feature_id, sa1[["gene_name"]], sa1[["protein_Id"]])
     }
   )
 )

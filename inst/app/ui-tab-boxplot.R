@@ -90,6 +90,7 @@ tabItem(
               resize = "vertical"
             ),
             fb_pattern_ui("boxplot"),
+            uiOutput("fb_label_mode_boxplot"),
             uiOutput("boxplotGTError"),
             selectInput(
               inputId = "boxplotFactor1",

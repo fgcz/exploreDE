@@ -126,7 +126,149 @@ multi_load_de_result <- function(path) {
     return(NULL)
   }
   eds <- new_explore_dataset(se)
-  legacy_multi_contrast_from_eds(eds, eds$primary_contrast())
+  rec <- legacy_multi_contrast_from_eds(eds, eds$primary_contrast())
+  # The SUSHI run's parameters, to tell runs of the same name apart
+  rec$run <- multi_read_run(dirname(path))
+  rec
+}
+
+#' A SUSHI run's name and parameters
+#'
+#' SUSHI names a result folder by its name and the time it was started
+#' (`..._2026-12-08--09-49-37`); runs of the same name differ in their
+#' parameters (`parameters.tsv` beside the result).
+#'
+#' @param dir The run's folder.
+#' @return `list(name, params)`: The folder name without its time stamp, and
+#'   the parameters as a named character vector (empty when there is no
+#'   `parameters.tsv`).
+#' @noRd
+multi_read_run <- function(dir) {
+  f <- file.path(dir, "parameters.tsv")
+  params <- character()
+  if (file.exists(f)) {
+    lines <- tryCatch(readLines(f, warn = FALSE), error = function(e) character())
+    lines <- lines[grepl("\t", lines)]
+    key <- sub("\t.*$", "", lines)
+    value <- gsub('^"|"$', "", sub("^[^\t]*\t", "", lines))
+    params <- stats::setNames(value, key)
+  }
+  list(name = multi_run_name(basename(dir)), params = params)
+}
+
+#' A SUSHI result folder's name without its time stamp
+#' @param x Folder names.
+#' @return Character.
+#' @noRd
+multi_run_name <- function(x) {
+  sub("_[0-9]{4}-[0-9]{2}-[0-9]{2}--[0-9]{2}-[0-9]{2}-[0-9]{2}$", "", x)
+}
+
+# Parameters that say where and how a run was computed, not what: Never chips.
+.MULTI_RUN_IGNORE <- c("cores", "ram", "scratch", "partition", "process_mode", "mail", "Rversion")
+
+#' What tells SUSHI runs of the same name apart
+#'
+#' For runs sharing a name ([multi_run_name()]), the parameters that differ
+#' among them, one chip each: The samples by what their names share in that
+#' run (`cere` for `8wksA1cere`, ..., `B21cere`), else their number; other
+#' parameters by their value (`long_noncoding`), or `parameter=value` for a
+#' number, a logical, or an empty value. A run whose name no other run has
+#' gets none.
+#'
+#' @param runs A list of [multi_read_run()] results (`NULL` for a record
+#'   without one).
+#' @return A list, as long as `runs`, of character vectors (the chips, named
+#'   by parameter).
+#' @noRd
+multi_run_chips <- function(runs) {
+  out <- rep(list(character()), length(runs))
+  name <- vapply(runs, function(r) .multi_one_string(r[["name"]]), "", USE.NAMES = FALSE)
+  for (g in unique(name[!is.na(name) & duplicated(name)])) {
+    idx <- which(name %in% g)
+    out[idx] <- .multi_group_chips(lapply(runs[idx], function(r) r[["params"]] %||% character()))
+  }
+  out
+}
+
+# The chips of runs sharing a name, from their parameters (named character
+# vectors): One list element per run.
+.multi_group_chips <- function(params) {
+  val <- function(p, k) if (k %in% names(p)) p[[k]] else NA_character_
+  keys <- setdiff(unique(unlist(lapply(params, names))), .MULTI_RUN_IGNORE)
+  differ <- keys[vapply(keys, function(k) length(unique(vapply(params, val, "", k = k))) > 1L, logical(1))]
+  samples <- if ("samples" %in% differ) .multi_samples_chips(lapply(params, val, k = "samples"))
+  lapply(seq_along(params), function(j) {
+    vapply(
+      differ,
+      function(k) if (k == "samples") samples[[j]] else .multi_param_chip(k, val(params[[j]], k)),
+      ""
+    )
+  })
+}
+
+# A parameter's chip: Its value, or "parameter=value" for a number, a logical,
+# or an empty value; a list of values joined by "+".
+.multi_param_chip <- function(key, value) {
+  if (is.na(value) || !nzchar(value)) {
+    return(paste0(key, "=none"))
+  }
+  if (grepl("^(TRUE|FALSE|true|false|-?[0-9.eE+-]+)$", value)) {
+    return(paste0(key, "=", value))
+  }
+  gsub(",", "+", value, fixed = TRUE)
+}
+
+#' Chips as HTML
+#' @param chips Named character, from [multi_run_chips()].
+#' @return A list of `<span class="label label-info">` tags, the parameter as
+#'   tooltip; `NULL` for none.
+#' @noRd
+multi_chip_tags <- function(chips) {
+  if (!length(chips)) {
+    return(NULL)
+  }
+  lapply(seq_along(chips), function(i) {
+    shiny::tags$span(
+      class = "label label-info",
+      style = "margin-left: 4px; font-weight: normal;",
+      title = names(chips)[[i]],
+      chips[[i]]
+    )
+  })
+}
+
+# One chip per run for its samples (comma-separated names): The end, else the
+# start, their names share (letters and digits, at least two characters) when
+# that differs between the runs, else the number of samples.
+.multi_samples_chips <- function(samples) {
+  sets <- lapply(samples, function(x) if (is.na(x)) character() else trimws(strsplit(x, ",", fixed = TRUE)[[1]]))
+  for (from_end in c(TRUE, FALSE)) {
+    a <- vapply(sets, .multi_shared_affix, "", from_end = from_end)
+    if (all(nzchar(a)) && length(unique(a)) > 1L) {
+      return(a)
+    }
+  }
+  paste(lengths(sets), "samples")
+}
+
+# What sample names share at their end (the part after the last digit:
+# A18thal -> thal) or start (the part before the first digit), letters and
+# digits only, or "" when that is shorter than two characters.
+.multi_shared_affix <- function(x, from_end) {
+  if (!length(x)) {
+    return("")
+  }
+  flip <- function(s) vapply(s, function(z) intToUtf8(rev(utf8ToInt(z))), "", USE.NAMES = FALSE)
+  r <- if (from_end) flip(x) else x
+  k <- 0L
+  while (k < min(nchar(r)) && length(unique(substr(r, k + 1L, k + 1L))) == 1L) {
+    k <- k + 1L
+  }
+  a <- substr(r[[1]], 1L, k)
+  a <- gsub("^[^[:alnum:]]+|[^[:alnum:]]+$", "", if (from_end) flip(a) else a)
+  a <- if (from_end) sub("^.*[0-9]", "", a) else sub("[0-9].*$", "", a)
+  if (nchar(a) >= 2L) a else ""
 }
 
 #' Label of a dataset added from an uploaded file
@@ -179,7 +321,7 @@ multi_records_from_dataset <- function(eds, label = NULL, uploaded = !is.null(la
     obj <- tryCatch(
       {
         counts <- counts %||% multi_count_list(eds)
-        legacy_multi_contrast_from_eds(eds, con, counts)
+        legacy_multi_contrast_from_eds(eds, con, counts, eds$feature_labels())
       },
       error = function(e) e
     )
@@ -342,13 +484,16 @@ multi_record_parts <- function(rec, key, main_file = NULL) {
 #' Labels show what tells the records apart: The file only when there are
 #' several files (`multi_file_short_names()`), the pair of groups always (with
 #' spaces for underscores), the method only when there are several methods,
-#' joined by a middle dot. A label the user gave (`record$label`) is kept as it
-#' is. Labels are made unique.
+#' joined by a middle dot, and, for SUSHI runs of the same name, what differs
+#' between them ([multi_run_chips()]). A name the user gave (`record$label`)
+#' is kept as it is. The user's tag (`record$tag`) follows the name, and
+#' replaces the run's chips there. Labels are made unique.
 #'
 #' @param results Named list of Multi DE records.
 #' @param main_file See `multi_record_parts()`.
 #' @return A data frame with one row per record, in order: `key`, `file`,
-#'   `pair`, `method`, and `label`.
+#'   `pair`, `method`, `chips` (the run's chips, joined by ", ", or `NA`),
+#'   `tag` (or `NA`), `name` (the label without the tag), and `label`.
 #' @noRd
 multi_record_table <- function(results, main_file = NULL) {
   keys <- names(results) %||% character()
@@ -356,13 +501,27 @@ multi_record_table <- function(results, main_file = NULL) {
   field <- function(f) vapply(parts, function(p) p[[f]], "", USE.NAMES = FALSE)
   tab <- data.frame(key = keys, file = field("file"), pair = field("pair"), method = field("method"))
   if (!nrow(tab)) {
-    tab$label <- character()
+    tab$chips <- tab$tag <- tab$name <- tab$label <- character()
     return(tab)
   }
-  label <- .multi_built_labels(tab)
+  chips <- vapply(
+    multi_run_chips(lapply(results, function(r) r[["run"]])),
+    function(x) if (length(x)) paste(x, collapse = ", ") else NA_character_,
+    ""
+  )
+  tag <- vapply(results, function(r) .multi_one_string(r[["tag"]]), "", USE.NAMES = FALSE)
+  name <- .multi_built_labels(tab)
+  # The run's chips in the name, unless the user's tag says it instead
+  with_chips <- !is.na(chips) & is.na(tag)
+  name[with_chips] <- paste(name[with_chips], chips[with_chips], sep = " \u00b7 ")
   given <- vapply(results, function(r) .multi_one_string(r[["label"]]), "", USE.NAMES = FALSE)
-  label[!is.na(given)] <- given[!is.na(given)]
+  name[!is.na(given)] <- given[!is.na(given)]
+  label <- ifelse(is.na(tag), name, paste(name, tag, sep = " \u00b7 "))
+  tab$chips <- unname(chips)
+  tab$tag <- tag
   tab$label <- make.unique(label, sep = " ")
+  # The name keeps the number make.unique() gave its label
+  tab$name <- ifelse(is.na(tag), tab$label, name)
   tab
 }
 

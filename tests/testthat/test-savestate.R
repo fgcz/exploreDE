@@ -19,7 +19,11 @@ test_that("save_state_filter_inputs keeps restorable ids and drops the rest", {
     "contrastSelected",
     "filename_boxplot",
     "replicabilityAtLow",
-    "oraType"
+    "oraType",
+    # the label and search modes are restored through their radios
+    "fb_label_by_boxplot",
+    "fb_label_by_multiTile",
+    "fb_search_by_heatmap"
   )
   drop_ids <- c(
     "load_state_file",
@@ -371,6 +375,23 @@ test_that("save_state_multi_datasets lists sources in display order", {
   expect_equal(vapply(out, `[[`, "", "name"), c("My KO", "B_vs_A", "study2_KO_vs_WT"))
   expect_equal(out[[1]]$link, "p1/D/KO")
   expect_identical(out[[3]], list(name = "study2_KO_vs_WT", source = "upload", file = "study2", contrast = "KO_vs_WT"))
+})
+
+test_that("a Multi DE tag is saved and read back with the dataset, an empty one not", {
+  res <- list(
+    run1 = list(source = list(kind = "link", link = "p1/D/KO"), label = "Thalamus", tag = "lncRNA only"),
+    run2 = list(source = list(kind = "link", link = "p1/D/WT"), tag = "")
+  )
+  out <- save_state_multi_datasets(res)
+  expect_identical(out[[1]]$tag, "lncRNA only")
+  expect_null(out[[2]]$tag)
+  back <- .session_multi_from_json(jsonlite::fromJSON(
+    jsonlite::toJSON(list(datasets = out), auto_unbox = TRUE),
+    simplifyVector = FALSE
+  ))
+  expect_identical(back$datasets[[1]]$tag, "lncRNA only")
+  expect_identical(back$datasets[[1]]$label, "Thalamus")
+  expect_null(back$datasets[[2]]$tag)
 })
 
 test_that("file uploads are not saved in a session", {

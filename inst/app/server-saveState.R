@@ -253,6 +253,7 @@ restore_multi_datasets <- function(datasets) {
       }
       if (!is.null(obj)) {
         obj$label <- multi_restored_label(d, obj, has_labels, main_file)
+        obj$tag <- d[["tag"]]
         out[[d[["name"]]]] <- obj
       } else if (!identical(d[["source"]], "upload")) {
         missing <- c(missing, d[["name"]])

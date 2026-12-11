@@ -7,25 +7,13 @@ output$correlationStatic <- renderPlot({
 })
 
 # Update some inputs
-local({
-  eds <- inputDataReactive()$.eds
-  updateSelectizeInput(
-    session = session,
-    inputId = "correlationGene1",
-    label = "Feature X",
-    choices = eds$feature_ids(),
-    selected = "",
-    server = TRUE
-  )
-  updateSelectizeInput(
-    session = session,
-    inputId = "correlationGene2",
-    label = "Feature Y",
-    choices = eds$feature_ids(),
-    selected = "",
-    server = TRUE
-  )
-})
+# The two feature pickers, offering `choices` with nothing selected.
+correlation_set_choices <- function(choices) {
+  fb_update_select("correlationGene1", choices, selected = "")
+  fb_update_select("correlationGene2", choices, selected = "")
+}
+# In the "Search by" default (Gene Symbol where offered), as the radio opens
+correlation_set_choices(fb_choices(fb_search_default()))
 
 # Update feature choices when collapse guides toggle changes
 observeEvent(
@@ -41,8 +29,7 @@ observeEvent(
       } else {
         gene_choices <- eds$feature_ids()
       }
-      updateSelectizeInput(session, "correlationGene1", choices = gene_choices, selected = "", server = TRUE)
-      updateSelectizeInput(session, "correlationGene2", choices = gene_choices, selected = "", server = TRUE)
+      correlation_set_choices(gene_choices)
       correlationPlot$plot <- NULL
     }
   },
@@ -165,18 +152,7 @@ observeEvent(input$fb_search_by_correlation, ignoreInit = TRUE, {
     return()
   } # save-state restore guard
   eds <- inputDataReactive()$.eds
-  mode <- input$fb_search_by_correlation
-  pc_gene <- eds$proteomics_choices("gene")$choices
-  pc_protein <- eds$proteomics_choices("protein")$choices
-  choices <- if (mode == "gene_name" && !is.null(pc_gene)) {
-    pc_gene
-  } else if (mode == "protein_Id" && !is.null(pc_protein)) {
-    pc_protein
-  } else {
-    eds$feature_ids()
-  }
-  updateSelectizeInput(session, "correlationGene1", choices = choices, selected = "", server = TRUE)
-  updateSelectizeInput(session, "correlationGene2", choices = choices, selected = "", server = TRUE)
+  correlation_set_choices(fb_choices(input$fb_search_by_correlation))
   correlationPlot$plot <- NULL
 })
 
@@ -185,6 +161,7 @@ observeEvent(
     input$correlationMethod
     input$correlationGene1
     input$correlationGene2
+    fbLabelMode()
     input$correlationColourBy
     input$correlationShapeBy
     input$correlationCounts
@@ -249,7 +226,7 @@ observeEvent(
     )$counts
 
     # Now extract the two genes of interest
-    corr_mode <- input$fb_search_by_correlation %||% "feature_id"
+    corr_mode <- input$fb_search_by_correlation %||% fb_search_default()
     corr_features <- list(input$correlationGene1, input$correlationGene2)
     corr_labels <- c(input$correlationGene1, input$correlationGene2)
     if (corr_mode != "feature_id") {
@@ -257,8 +234,9 @@ observeEvent(
         fb_resolve(sel, corr_mode)
       })
     }
-    # Average across feature_ids when a gene/protein maps to multiple rows
-    corr_axis_labels <- corr_labels
+    # Average across feature_ids when a gene/protein maps to multiple rows.
+    # The axes name a feature by its label (a gene or protein by its name).
+    corr_axis_labels <- label_features(corr_labels)
     corr_rows <- lapply(seq_along(corr_features), function(i) {
       fids <- corr_features[[i]]
       fids <- fids[fids %in% rownames(countsCorrelation)]

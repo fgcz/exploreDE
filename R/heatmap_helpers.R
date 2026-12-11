@@ -2,16 +2,22 @@
 
 #' heatmap_export_table
 #' The table a heatmap's "Download ... Counts" button writes: the plotted
-#' values per feature and, when asked for, the contrast's DE statistics.
+#' values per feature, what the features are called and, when asked for, the
+#' contrast's DE statistics.
 #' @param counts The plotted matrix, features x samples, feature ids as rownames.
 #' @param de The DE table (with `feature_id`), or `NULL` when there is none.
 #' @param include_de Whether to add `log2Ratio`, `pValue` and `fdr`
 #'   ("Include DE statistics").
-#' @return A data frame: `feature_id`, the sample columns, then the statistics
-#'   the DE table has.
+#' @param labels The dataset's label table (`ExploreDataset$feature_labels()`),
+#'   or `NULL` for none.
+#' @param mode Label mode of the `label` column.
+#' @return A data frame: `feature_id`, the label and annotation columns of
+#'   `feature_label_columns()`, the sample columns, then the statistics the DE
+#'   table has.
 #' @noRd
-heatmap_export_table <- function(counts, de, include_de) {
+heatmap_export_table <- function(counts, de, include_de, labels = NULL, mode = "gene_name") {
   out <- tibble::rownames_to_column(as.data.frame(counts), "feature_id")
+  out <- feature_label_columns(out, labels, mode)
   stats <- if (isTRUE(include_de) && !is.null(de)) intersect(c("log2Ratio", "pValue", "fdr"), colnames(de))
   if (length(stats) == 0) {
     return(out)

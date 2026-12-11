@@ -413,11 +413,15 @@ output$multiAvailableDatasetsCheckboxUI <- renderUI({
 
   available <- multiDeReactive$available
 
-  # Create checkbox labels with dataset name and type
-  choices <- setNames(
-    available$Path,
-    paste0(available$Name, " [", available$Type, "]")
-  )
+  # Each dataset by name and type; runs of the same name (SUSHI adds the time
+  # they were started) with chips for what differs between them.
+  chips <- multi_run_chips(lapply(dirname(available$Path), multi_read_run))
+  choice_names <- lapply(seq_len(nrow(available)), function(i) {
+    tagList(
+      paste0(available$Name[[i]], " [", available$Type[[i]], "]"),
+      multi_chip_tags(chips[[i]])
+    )
+  })
 
   # Pre-select the currently loaded dataset if it's in the list
   preselected <- NULL
@@ -439,11 +443,19 @@ output$multiAvailableDatasetsCheckboxUI <- renderUI({
     width = NULL,
     solidHeader = TRUE,
     status = "info",
-    helpText(paste0("Found ", nrow(available), " datasets. Select up to 12 to load.")),
+    helpText(paste0(
+      "Found ",
+      nrow(available),
+      " datasets. Select up to 12 to load.",
+      if (any(lengths(chips) > 0)) {
+        " Datasets of the same name differ in the parameters their chips show (hover for the parameter)."
+      }
+    )),
     checkboxGroupInput(
       inputId = "multiDatasetsCheckbox",
       label = NULL,
-      choices = choices,
+      choiceNames = choice_names,
+      choiceValues = available$Path,
       selected = preselected
     )
   )
@@ -741,6 +753,13 @@ output$multiSelectedDatasetsTable <- DT::renderDataTable(server = FALSE, {
   if (any(!is.na(rt$method))) {
     tab$Method <- rt$method
   }
+  # What tells same-name SUSHI runs apart, and the user's tags
+  if (any(!is.na(rt$chips))) {
+    tab$Run <- ifelse(is.na(rt$chips), "", rt$chips)
+  }
+  if (any(!is.na(rt$tag))) {
+    tab$Tag <- ifelse(is.na(rt$tag), "", rt$tag)
+  }
   types <- vapply(multiDeReactive$results, function(x) x$dataType %||% NA_character_, character(1))
   if (length(unique(types)) > 1) {
     tab$Type <- types
@@ -751,8 +770,12 @@ output$multiSelectedDatasetsTable <- DT::renderDataTable(server = FALSE, {
     selection = "multiple",
     editable = FALSE, # Disable inline editing - use text inputs below instead
     filter = "top",
+    # Draw at once: "Update Names" redraws the sidebar menu, which hides this
+    # tab for a moment; a lazily drawn table waited for a resize that never
+    # came and kept showing the old names.
+    lazyRender = FALSE,
     # Every dataset, searchable and sortable; no pager.
-    options = list(dom = "ft", paging = FALSE)
+    options = list(dom = "ft", paging = FALSE, scrollX = TRUE)
   )
 })
 
@@ -764,17 +787,30 @@ observeEvent(
     req(length(multiDeReactive$results) > 0)
 
     output$multiRenameInputsUI <- renderUI({
-      labels <- multiLabels()
+      rt <- multiRecordTable()
       tagList(
-        h5("Edit Dataset Names:"),
-        lapply(seq_along(names(multiDeReactive$results)), function(i) {
-          currentName <- labels[[names(multiDeReactive$results)[[i]]]]
-          textInput(
-            inputId = paste0("multiRename_", i),
-            label = paste0("Dataset ", i, ":"),
-            value = currentName,
-            placeholder = "Enter dataset name...",
-            width = "100%"
+        h5("Edit Dataset Names and Tags:"),
+        helpText(
+          "A tag follows the name everywhere, e.g. the comment the dataset has in SUSHI. It replaces
+          the chips that tell runs of the same name apart."
+        ),
+        lapply(seq_len(nrow(rt)), function(i) {
+          splitLayout(
+            cellWidths = c("65%", "35%"),
+            textInput(
+              inputId = paste0("multiRename_", i),
+              label = paste0("Dataset ", i, ":"),
+              value = rt$name[[i]],
+              placeholder = "Enter dataset name...",
+              width = "100%"
+            ),
+            textInput(
+              inputId = paste0("multiTag_", i),
+              label = "Tag:",
+              value = if (is.na(rt$tag[[i]])) "" else rt$tag[[i]],
+              placeholder = if (is.na(rt$chips[[i]])) "Optional" else rt$chips[[i]],
+              width = "100%"
+            )
           )
         })
       )
@@ -796,7 +832,15 @@ observeEvent(input$multiUpdateNames, {
   # keys (input ids, saved sessions) stay as they are.
   newNames <- character(length(multiDeReactive$results))
   hasChanges <- FALSE
-  labels <- isolate(multiLabels())
+  rt <- isolate(multiRecordTable())
+  labels <- stats::setNames(rt$name, rt$key)
+  newTags <- vapply(
+    seq_along(multiDeReactive$results),
+    function(i) trimws(input[[paste0("multiTag_", i)]] %||% ""),
+    ""
+  )
+  oldTags <- ifelse(is.na(rt$tag), "", rt$tag)
+  hasChanges <- any(newTags != oldTags)
 
   for (i in seq_along(names(multiDeReactive$results))) {
     oldName <- labels[[names(multiDeReactive$results)[i]]]
@@ -816,8 +860,8 @@ observeEvent(input$multiUpdateNames, {
     }
   }
 
-  # Check for duplicate names
-  if (any(duplicated(newNames))) {
+  # Check for duplicate names (a tag can tell two apart)
+  if (any(duplicated(paste(newNames, newTags)))) {
     showNotification("Dataset names must be unique!", type = "warning")
     return()
   }
@@ -834,6 +878,7 @@ observeEvent(input$multiUpdateNames, {
     if (newNames[i] != labels[[names(temp_results)[i]]]) {
       temp_results[[i]]$label <- newNames[i]
     }
+    temp_results[[i]]$tag <- if (nzchar(newTags[i])) newTags[i]
   }
 
   # Update reactive values

@@ -22,6 +22,11 @@ tabItem(
           smaller of its two FDRs."
         ),
         tags$p(
+          "Click and drag over points on the Static plot to label them; the table
+          under the plot lists them. 'Keep brushed labels' adds them to the
+          features to label, so they stay when the box is cleared or moved."
+        ),
+        tags$p(
           "SAINTexpress reports only the proteins seen with each bait, so some
           features are in one contrast only. They are left out unless 'Show
           features in one contrast only' is ticked; then they are drawn hollow,
@@ -90,10 +95,65 @@ tabItem(
               cols = 1,
               rows = 2,
               resize = "vertical"
+            ),
+            numericInput(
+              inputId = "multiScatterLabelMaxOverlap",
+              label = "Number of max overlapping labels",
+              min = 1,
+              max = 1e4,
+              value = 10,
+              step = 1,
+              width = "50%"
+            ),
+            helpText(
+              "Labels overlapping more than this many others are left out. Raising it labels more
+              features, but can take a very long time to draw when many are brushed."
             )
           ),
           tabPanel(
             title = "Size & Colours",
+            h4("Significance class colours"),
+            splitLayout(
+              colourpicker::colourInput(
+                inputId = "multiScatterColBoth",
+                label = "Significant in both",
+                value = "#7B3294",
+                width = "85%"
+              ),
+              colourpicker::colourInput(
+                inputId = "multiScatterColNeither",
+                label = "Neither",
+                value = "#B3B3B3",
+                width = "85%"
+              )
+            ),
+            splitLayout(
+              colourpicker::colourInput(
+                inputId = "multiScatterColX",
+                label = "x-axis contrast only",
+                value = "#D95F02",
+                width = "85%"
+              ),
+              colourpicker::colourInput(
+                inputId = "multiScatterColY",
+                label = "y-axis contrast only",
+                value = "#1B9E77",
+                width = "85%"
+              )
+            ),
+            h4("Lower FDR colours"),
+            splitLayout(
+              selectInput(
+                inputId = "multiScatterFdrPalette",
+                label = "Palette",
+                choices = c("Plasma", "Viridis", "Inferno", "YlOrRd", "Reds", "Blues", "Purples", "Greens"),
+                selected = "Plasma",
+                width = "85%"
+              ),
+              checkboxInput(inputId = "multiScatterFdrReverse", label = "Reverse", value = FALSE)
+            ),
+            helpText("From the least significant to the most: Plasma runs from yellow to dark purple."),
+            hr(),
             splitLayout(
               sliderInput(
                 inputId = "multiScatterPointSize",
@@ -180,7 +240,23 @@ tabItem(
         solidHeader = TRUE,
         status = "success",
         tabsetPanel(
-          tabPanel(title = "Static", plotOutput(outputId = "multiScatterPlot", inline = TRUE)),
+          tabPanel(
+            title = "Static",
+            helpText(
+              "Click and drag over points to label them. 'Keep brushed labels' adds them to the
+              features to label (the paste box); 'Clear labels' empties it and the picker."
+            ),
+            actionButton(inputId = "multiScatterKeepBrushed", label = "Keep brushed labels", icon = icon("thumbtack")),
+            actionButton(inputId = "multiScatterClearLabels", label = "Clear labels", icon = icon("eraser")),
+            br(),
+            br(),
+            plotOutput(
+              outputId = "multiScatterPlot",
+              inline = TRUE,
+              brush = brushOpts(id = "multiScatterBrush", resetOnNew = FALSE)
+            ),
+            DT::dataTableOutput(outputId = "multiScatterBrushTable")
+          ),
           tabPanel(
             title = "Interactive",
             helpText("Hover over a point for the feature and both contrasts' values."),

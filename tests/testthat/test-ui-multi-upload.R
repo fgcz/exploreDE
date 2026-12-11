@@ -130,7 +130,8 @@ test_that("Multi DE contrasts are chosen by file and method, and shown by label"
   # The table: One name per row, with file, contrast, and method; searchable
   headers <- function() {
     unlist(app$get_js(
-      "Array.from(document.querySelectorAll('#multiSelectedDatasetsTable thead tr:first-child th')).map(th => th.innerText.trim())"
+      # The first table's header: Scrolling sideways, DataTables draws a second, hidden one
+      "Array.from(document.querySelector('#multiSelectedDatasetsTable table').querySelectorAll('thead tr:first-child th')).map(th => th.innerText.trim())"
     ))
   }
   names_shown <- function() {

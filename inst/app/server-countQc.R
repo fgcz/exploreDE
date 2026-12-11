@@ -154,13 +154,7 @@ observe({
 
 # ---- Populate highlight selectize -------------------------------------------
 observe({
-  updateSelectizeInput(
-    session = session,
-    inputId = "countQcHighlightSelect",
-    choices = eds$feature_ids(),
-    selected = character(0),
-    server = TRUE
-  )
+  fb_update_select("countQcHighlightSelect", fb_choices("feature_id"), selected = character(0))
 })
 
 # ---- Intra-group: factor and level selectors --------------------------------
@@ -409,14 +403,7 @@ countQcDominantData <- reactive({
   req(countQcDomVisible())
   req(eds$has_assay("counts"))
   counts <- eds$assay("counts")
-  # Keep rowData row-aligned to counts (features() is p-value sorted).
-  rd <- eds$features()[rownames(counts), , drop = FALSE]
-  labels <- if ("gene_name" %in% colnames(rd) && any(nzchar(rd$gene_name))) {
-    ifelse(is.na(rd$gene_name) | !nzchar(rd$gene_name), rownames(counts), rd$gene_name)
-  } else {
-    rownames(counts)
-  }
-  labels <- make.unique(labels)
+  labels <- label_features(rownames(counts))
   col_sums <- colSums(counts)
   col_sums[col_sums == 0] <- 1 # guard against zero-col (empty sample)
   frac <- sweep(counts, 2, col_sums, FUN = "/")
@@ -655,20 +642,13 @@ observe({
 
 # Resolve highlight tokens -> feature_ids
 countQcHighlightIds <- reactive({
-  tokens <- c(input$countQcHighlightSelect, parse_gene_text(input$countQcHighlightText))
-  tokens <- unique(tokens[nzchar(tokens)])
-  if (!length(tokens)) {
-    return(character(0))
-  }
+  # Feature ids, or any name features go by (label, gene symbol)
+  hits <- unique(c(fb_resolve(input$countQcHighlightSelect), fb_resolve_text(input$countQcHighlightText)))
   sa <- .countQc_seqAnno_or_null()
-  if (is.null(sa)) {
+  if (!length(hits) || is.null(sa)) {
     return(character(0))
   }
-  hits <- sa$feature_id[sa$feature_id %in% tokens]
-  if ("gene_name" %in% colnames(sa)) {
-    hits <- unique(c(hits, sa$feature_id[sa$gene_name %in% tokens]))
-  }
-  hits
+  intersect(hits, sa$feature_id)
 })
 
 # Intra-group data + types, given the user's colour-by mode
@@ -791,11 +771,7 @@ countQcIntraData <- reactive({
     types_colours = types_info$colours,
     draw_order = types_info$draw_order,
     feature_id = rd$feature_id,
-    label = if ("gene_name" %in% colnames(rd) && any(nzchar(rd$gene_name))) {
-      ifelse(is.na(rd$gene_name) | !nzchar(rd$gene_name), rd$feature_id, rd$gene_name)
-    } else {
-      rd$feature_id
-    }
+    label = label_features(rd$feature_id)
   )
 })
 

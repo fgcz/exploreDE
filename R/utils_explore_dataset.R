@@ -246,41 +246,20 @@ eds_infer_organism <- function(param, col_data = NULL) {
 }
 # nolint end
 
-# Gene symbol / protein id -> feature ids of proteomics data, for the "Search
-# by: Gene Symbol / Protein ID" pickers (config$proteomics). A row whose name
-# is missing or equals its feature id adds nothing, so protein-level data,
-# whose feature ids are the protein ids, has no protein choices.
-eds_proteomics_choices <- function(feature_id, gene = NULL, protein = NULL) {
-  fid <- as.character(feature_id)
-  by_name <- function(name) {
-    name <- as.character(name)
-    valid <- !is.na(name) & nzchar(name) & name != fid
-    if (!length(name) || !any(valid)) {
-      return(list(choices = NULL, lookup = NULL))
+# features()$display_name: The first of the name columns in `...` (each may be
+# NULL) that has a value, else the feature id. The plain name of a feature; it
+# can repeat. ExploreDataset$feature_labels() has the unique labels.
+eds_display_name <- function(feature_id, ...) {
+  display <- rep(NA_character_, length(feature_id))
+  for (name in list(...)) {
+    blank <- is.na(display) | !nzchar(display)
+    if (!is.null(name) && any(blank)) {
+      display[blank] <- as.character(name)[blank]
     }
-    list(choices = unique(name[valid]), lookup = split(fid[valid], name[valid]))
   }
-  list(gene = by_name(gene), protein = by_name(protein))
-}
-
-# Gene symbol -> transcript feature_ids for isoform-level RNA-seq / CountQC.
-# Fills the same config$proteomics slot the peptide-of-protein picker reads, so
-# "Search by: Gene Symbol" (Boxplot, Volcano, Heatmap, Correlation, Multi DE)
-# selects every transcript of a gene. Unlike proteomics, single-transcript
-# genes (feature_id == symbol) are kept, so any gene can be found by symbol.
-eds_isoform_gene_choices <- function(feature_id, gene) {
-  fid <- as.character(feature_id)
-  gene <- as.character(gene)
-  valid <- !is.na(gene) & nzchar(gene)
-  gene_choices <- gene_lookup <- NULL
-  if (any(valid)) {
-    gene_choices <- unique(gene[valid])
-    gene_lookup <- split(fid[valid], factor(gene[valid], levels = gene_choices))
-  }
-  list(
-    gene = list(choices = gene_choices, lookup = gene_lookup),
-    protein = list(choices = NULL, lookup = NULL)
-  )
+  blank <- is.na(display) | !nzchar(display)
+  display[blank] <- as.character(feature_id)[blank]
+  display
 }
 
 # Recursive flatten of nested clusterProfiler results into a single named list.
@@ -345,13 +324,7 @@ eds_genomics_features <- function(se, cfg) {
   if (length(leading_us)) {
     rd$feature_id[leading_us] <- gsub("_", "", rd$feature_id[leading_us])
   }
-  rd$display_name <- if (cfg$display_name_field %in% colnames(rd)) {
-    rd[[cfg$display_name_field]]
-  } else {
-    rd$feature_id
-  }
-  blank <- is.na(rd$display_name) | !nzchar(rd$display_name)
-  rd$display_name[blank] <- rd$feature_id[blank]
+  rd$display_name <- eds_display_name(rd$feature_id, rd[[cfg$display_name_field]])
   if ("description" %in% colnames(rd)) {
     rd$description <- gsub(" \\[.*", "", as.character(rd$description))
   }
