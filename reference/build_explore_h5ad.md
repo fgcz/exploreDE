@@ -79,9 +79,10 @@ build_explore_h5ad(
   (`inst/dictionaries/column_patterns.json`), overridable with
   `de_columns`. An optional extra score column (e.g. SAINTexpress's
   `SaintScore`) is picked up by the dictionary alone and shown for
-  display under its own column name. To name contrasts freely, e.g.
-  several methods for one pair of groups, state their groups in
-  `contrasts`.
+  display under its own column name; so is SAINTexpress's `avgAbd`,
+  stored as `abundance` for the Multi DE dot plot. To name contrasts
+  freely, e.g. several methods for one pair of groups, state their
+  groups in `contrasts`.
 
 - de_columns:
 

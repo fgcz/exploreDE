@@ -174,6 +174,18 @@
   columns, or none, with their colour and width. The log2 ratio colours
   (low, 0, high) can be set; they diverge around 0, so SAINTexpress log2
   ratios, nearly all above 0, are mostly the high colour.
+- Volcano and MA plot downloads have the labels the screen shows, where
+  it shows them. ggrepel decides which labels to leave out (“Number of
+  max overlapping labels”) and where to put the rest only when the plot
+  is drawn, from the canvas size and the device’s fonts, so a download
+  (another size, PDF, SVG, or another resolution) left out other labels:
+  Raising the maximum added labels on screen but not the same ones in
+  the file. The screen’s labels are now recorded as drawn and drawn
+  again in the download. The downloads are the size shown on screen
+  (width / 72 inches; they were width / 80), and the MA plot download
+  has the MA plot’s own proportions (it took the volcano’s). The MA plot
+  on screen follows the width and height settings; it read them once,
+  when the dataset loaded.
 - Proteomics: The Summary tab’s contrast table lists the contrasts the
   dataset has results for. It printed `metadata(se)$contrasts` as
   stored, and a SAINTexpress result stores prolfquapp’s linear-model
