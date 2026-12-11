@@ -168,7 +168,12 @@
   files get the same encoding. Without avgAbd, or unticked, colour is
   the log2 ratio and size -log10 FDR. Features are the top N of each
   contrast (by FDR, then \|log2 ratio\|) or a list of your own; features
-  and contrasts can be clustered.
+  and contrasts can be clustered. The border is the FDR tier (black,
+  grey, light grey; explained in the tab’s Info); its colours and width
+  can be set, or it can be turned off. Grid lines can be both, rows,
+  columns, or none, with their colour and width. The log2 ratio colours
+  (low, 0, high) can be set; they diverge around 0, so SAINTexpress log2
+  ratios, nearly all above 0, are mostly the high colour.
 - Proteomics: The Summary tab’s contrast table lists the contrasts the
   dataset has results for. It printed `metadata(se)$contrasts` as
   stored, and a SAINTexpress result stores prolfquapp’s linear-model
