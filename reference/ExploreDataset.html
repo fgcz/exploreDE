@@ -825,6 +825,7 @@ line per element. <code><a href="https://rdrr.io/r/base/print.html" class="exter
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples/proteomics/SummarizedExperiment.rds"</span>, package <span class="op">=</span> <span class="st">"exploreDE"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Loading required namespace: SummarizedExperiment</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>replacing previous import ‘S4Arrays::makeNindexFromArrayViewport’ by ‘DelayedArray::makeNindexFromArrayViewport’ when loading ‘SummarizedExperiment’</span>
 <span class="r-in"><span><span class="va">eds</span> <span class="op">&lt;-</span> <span class="fu"><a href="new_explore_dataset.html">new_explore_dataset</a></span><span class="op">(</span><span class="va">se</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">eds</span>, <span class="st">"ExploreDataset"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
@@ -859,13 +860,13 @@ line per element. <code><a href="https://rdrr.io/r/base/print.html" class="exter
 <span class="r-out co"><span class="r-pr">#&gt;</span> P0A7V0  2.009583  2.572328 0.11418883 0.0001329935     P0A7V0      2.290956</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> A1L429 -7.499009 -6.770731 0.12842423 0.0001459329     A1L429     -7.134870</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P0AFG6  2.323891  3.056276 0.14861122 0.0001562791     P0AFG6      2.690083</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        score_pvalue    score_fdr usedInTest</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P0AFG3 2.407749e-07 0.0001329935       TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P0AC41 3.166968e-07 0.0001329935       TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P0A7W1 3.207217e-07 0.0001329935       TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P0A7V0 4.111082e-07 0.0001329935       TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> A1L429 5.272144e-07 0.0001459329       TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> P0AFG6 7.449241e-07 0.0001562791       TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        score_pvalue    score_fdr abundance usedInTest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P0AFG3 2.407749e-07 0.0001329935  19.27265       TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P0AC41 3.166968e-07 0.0001329935  19.16701       TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P0A7W1 3.207217e-07 0.0001329935  21.40682       TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P0A7V0 4.111082e-07 0.0001329935  20.84410       TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A1L429 5.272144e-07 0.0001459329  21.11332       TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P0AFG6 7.449241e-07 0.0001562791  20.00267       TRUE</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The base class itself cannot be instantiated</span></span></span>
 <span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>

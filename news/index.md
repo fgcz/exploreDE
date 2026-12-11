@@ -24,6 +24,34 @@
     contrast (`source: link` with `contrast`), and opens them again.
   - The Selected Datasets table lists every dataset; it showed only the
     first 10.
+- Multi DE with many contrasts (e.g. four `.h5ad` files with nine
+  contrasts each, several methods per pair of groups):
+  - Choose what to compare: Data Selection offers File, Contrast (the
+    pair of groups), and Method boxes over every contrast loaded;
+    “Compare these” keeps the matching ones (“Wald only, every file”;
+    “WT_tuft vs cKO_tuft, every method, one file”). An empty box means
+    all. Contrasts taken out, by the boxes or by “Remove Selected”, can
+    be chosen again; “Clear All” forgets them.
+  - Once another file joins, the loaded dataset’s own contrasts are
+    named `<file>_<contrast>` as the other files’ are, instead of the
+    bare contrast name.
+  - The Selected Datasets table shows each name once (not as row names
+    and a Name column), with File, Contrast (test vs reference), and
+    Method columns. It can be searched, filtered by column, and sorted.
+  - Plots, the colour list, the order list, and the Multi DE table’s
+    column headers show a label built from the file, the pair of groups,
+    and the method, e.g. “timstof spectronaut · WT tuft vs cKO tuft ·
+    SAINTexpress”. A part every contrast shares is left out: The parts
+    every file name shares (`o43844_`, `_pep2`), and the method when all
+    are compared by one. The keys (`<file>_<contrast>`) stay as the
+    values, input ids, and saved names.
+  - With more than 31 contrasts, the Upset/Venn tab says to choose
+    fewer. It stopped the whole session (“Only support number of sets
+    \<= 31”), as soon as 36 contrasts loaded.
+  - “Update Names” changes the label, not the key, so colours and saved
+    sessions keep their names. A saved session records a label given
+    this way (`label`, spec `exploreDE-session/2`); a session saved
+    before keeps a renamed dataset’s name as its label.
 - One `.h5ad` can hold several methods for the same two groups,
   e.g. prolfqua’s lm, limma (unpaired and paired), and SAINTexpress on
   one AP-MS experiment:
@@ -69,11 +97,11 @@
   - New “Show detection limit” on the Boxplots and the Multi DE boxplot,
     offered when a contrast has imputed estimates. It draws the
     detection limit as a dashed line, each run not quantified as a
-    hollow point on it, a cross on each run measured below it, and the
-    runs quantified under each group (“1/2”). It is drawn on the
-    intensities the model used, without Z-scores or batch correction.
-    “Not quantified”, not “not detected”: prolfquapp also drops
-    quantities below a floor (Spectronaut precursor quantities below 4).
+    hollow point on it, and the runs quantified under each group
+    (“1/2”). It is drawn on the intensities the model used, without
+    Z-scores or batch correction. “Not quantified”, not “not detected”:
+    prolfquapp also drops quantities below a floor (Spectronaut
+    precursor quantities below 4).
   - The detection limit is the one the model used. A value the analysis
     recorded wins: prolfquapp ≥ 2.13 writes it to
     `DE_<workunit>_analysis_record.json` (the `build_model` step’s
@@ -92,7 +120,13 @@
   - The text does not say what the model did with runs measured below
     the limit, as that depends on the prolfqua version (raised to the
     limit before 1.17.1, unchanged since). The caption reads “The value
-    the model used for runs without a measurement”.
+    the model used for runs without a measurement”. Runs measured below
+    the limit are crossed only when exploreDE computed the limit with
+    prolfqua 1.8’s rule (prolfquapp 2.11–2.12), whose model raised them
+    to it, so the cross marks a value the model did not use. With a
+    supplied or recorded limit (newer prolfqua, which uses them as
+    measured) they are ordinary points, and the caption has no “Crosses”
+    line.
   - [`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md)
     keeps `estimate_type` in the DE table and stores the detection limit
     in `uns["de"][<slot>]["detection_limit"]`, with
@@ -104,6 +138,37 @@
   - prolfquapp ≥ 2.11 `AnnData.h5ad` files open (their `varm` entries
     are data frames). exploreDE stopped on them with “varm matrix has N
     columns but varm_columns names 0”.
+- New Multi DE tab Contrast Scatter: One contrast’s log2 ratios against
+  another’s, one point per feature (for SAINTexpress, log2_EFCs and
+  BFDR), coloured by significance class (both, one, or neither contrast
+  at the chosen FDR and log2 cut-offs) or by the lower of the two FDRs,
+  with Pearson and Spearman correlation, labels for chosen features, and
+  the table behind it. “Show features in one contrast only” draws the
+  features one contrast does not report (SAINT reports only the proteins
+  seen with that bait) hollow at 0 on its axis; otherwise they are left
+  out and counted. An Interactive tab beside the static plot names each
+  feature on hover, with both contrasts’ log2 ratios and FDRs (“not
+  reported” for a contrast without it).
+- Multi DE, DE Tile Plots and Upset/Venn with SAINTexpress next to
+  methods that have p-values (e.g. limma or lm): Tile Plots default to
+  FDR, so every contrast is judged alike. “Raw” judges a contrast
+  without raw p-values on its FDR, and says which; Tile Plots had drawn
+  no stars for it, as its missing p-values counted as 1. With
+  SAINTexpress alone, only FDR is offered, as before.
+- New Multi DE tab Dot Plot: A dot per feature and contrast, as
+  ProHits-Viz draws them. With SAINTexpress results (avgAbd),
+  “ProHits-Viz encoding” colours by abundance (capped), sizes by the
+  abundance relative to the feature’s highest across the contrasts, and
+  draws the border by BFDR tier. prolfquapp’s avgAbd is log2 (on
+  workunit 355373, the bait runs’ mean log2 intensity less a constant),
+  so the relative abundance is 2^(avgAbd - highest), not avgAbd /
+  highest as for ProHits-Viz’s spectral counts.
+  [`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md)
+  now keeps avgAbd as the DE column `abundance` (spec §5), so `.h5ad`
+  files get the same encoding. Without avgAbd, or unticked, colour is
+  the log2 ratio and size -log10 FDR. Features are the top N of each
+  contrast (by FDR, then \|log2 ratio\|) or a list of your own; features
+  and contrasts can be clustered.
 - Proteomics: The Summary tab’s contrast table lists the contrasts the
   dataset has results for. It printed `metadata(se)$contrasts` as
   stored, and a SAINTexpress result stores prolfquapp’s linear-model

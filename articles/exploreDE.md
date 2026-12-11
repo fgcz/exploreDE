@@ -112,7 +112,7 @@ The menu on the left shows only the tabs the loaded data supports:
 | Counts | Ordination, Heatmaps, Boxplots, Correlations, Replicability, Count QC | always; Count QC for RNA-seq and CRISPR data |
 | DE Results | DE Table, Volcano Plots, DE QC | the dataset has DE results |
 | Pathway Analyses | Over-Representation Analysis, Gene Set Enrichment Analysis, Pathway Tile Plots, KEGG Pathway Plots | RNA-seq with DE results; tiles need GO annotation or a KEGG organism; KEGG needs human, mouse or rat |
-| Multi DE Analysis | Data Selection, Integrated DE Table, Multi-Contrast Boxplots, Upset/Venn Plots, DE Tile Plots, and pathway bubble plots and heatmaps for RNA-seq | contrasts are loaded in Data Selection |
+| Multi DE Analysis | Data Selection, Integrated DE Table, Multi-Contrast Boxplots, Upset/Venn Plots, DE Tile Plots, Contrast Scatter, Dot Plot, and pathway bubble plots and heatmaps for RNA-seq | contrasts are loaded in Data Selection |
 
 Every tab has its settings on the left and the figure on the right; the
 figure’s size, fonts and download format are under **Figure settings**
@@ -165,6 +165,8 @@ opening it in the app, or for reusing the numbers the app shows.
 library(exploreDE)
 se <- readRDS(system.file("examples/genomics/deResult.rds", package = "exploreDE"))
 eds <- new_explore_dataset(se)
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 eds
 #> <ExploreDatasetSE_RNASeq  (se)>
 #>   data_type:        RNASeq
@@ -418,7 +420,7 @@ sessionInfo()
 #> loaded via a namespace (and not attached):
 #>   [1] splines_4.6.2               later_1.4.8                
 #>   [3] ggplotify_0.1.4             tibble_3.3.1               
-#>   [5] polyclip_1.10-7             enrichit_0.2.7             
+#>   [5] polyclip_1.10-7             enrichit_0.2.8             
 #>   [7] lifecycle_1.0.5             httr2_1.3.0                
 #>   [9] rstatix_1.1.0               rprojroot_2.1.1            
 #>  [11] processx_3.10.0             lattice_0.23-1             
@@ -436,16 +438,16 @@ sessionInfo()
 #>  [35] aisdk_1.4.12                gdtools_0.6.0              
 #>  [37] enrichplot_2.0.0            ggrepel_0.9.8              
 #>  [39] tidytree_0.5.0              pkgdown_2.2.1              
-#>  [41] svglite_2.2.2               codetools_0.2-20           
+#>  [41] svglite_2.3.0               codetools_0.2-20           
 #>  [43] DelayedArray_0.40.0         scuttle_1.24.0             
 #>  [45] DOSE_4.8.0                  DT_0.34.0                  
 #>  [47] xml2_1.6.0                  ggforce_0.6.0              
 #>  [49] tidyselect_1.2.1            aplot_0.3.2                
 #>  [51] farver_2.1.2                jsonlite_2.0.0             
 #>  [53] waiter_0.2.5.1              Formula_1.2-6              
-#>  [55] systemfonts_1.3.5           tools_4.6.2                
+#>  [55] systemfonts_1.3.6           tools_4.6.2                
 #>  [57] ggnewscale_0.5.2            treeio_1.38.0              
-#>  [59] ragg_1.5.2                  Rcpp_1.1.2                 
+#>  [59] ragg_1.6.0                  Rcpp_1.1.2                 
 #>  [61] glue_1.8.1                  SparseArray_1.13.5         
 #>  [63] BiocBaseUtils_1.16.0        xfun_0.63                  
 #>  [65] qvalue_2.46.0               dplyr_1.2.1                
@@ -470,7 +472,7 @@ sessionInfo()
 #> [103] carData_3.0-6               bookdown_0.48              
 #> [105] scales_1.4.0                kableExtra_1.4.1           
 #> [107] fresh_0.2.2                 png_0.1-9                  
-#> [109] ggfun_0.2.2                 knitr_1.52                 
+#> [109] ggfun_0.2.3                 knitr_1.52                 
 #> [111] rstudioapi_0.19.0           reshape2_1.4.5             
 #> [113] uuid_1.2-2                  nlme_3.1-171               
 #> [115] anndataR_1.4.0              cachem_1.1.0               
@@ -479,7 +481,7 @@ sessionInfo()
 #> [121] miniUI_0.1.2                vipor_0.4.7                
 #> [123] AnnotationDbi_1.76.1        desc_1.4.3                 
 #> [125] pillar_1.11.1               grid_4.6.2                 
-#> [127] vctrs_0.7.3                 promises_1.5.0             
+#> [127] vctrs_0.7.4                 promises_1.5.0             
 #> [129] ggpubr_1.0.0                car_3.1-5                  
 #> [131] tidydr_0.0.7                beachmat_2.30.0            
 #> [133] xtable_1.8-8                cluster_2.1.8.3            
@@ -497,7 +499,7 @@ sessionInfo()
 #> [157] Matrix_1.7-6                patchwork_1.3.2            
 #> [159] bit64_4.8.6                 learnr_0.11.6              
 #> [161] Rhdf5lib_2.2.0              ggplot2_4.0.5              
-#> [163] KEGGREST_1.54.0             shiny_1.15.0               
+#> [163] KEGGREST_1.54.0             shiny_1.16.0               
 #> [165] igraph_2.3.4                broom_1.0.13               
 #> [167] memoise_2.0.1               bslib_0.12.0               
 #> [169] ggtree_4.4.0                bit_4.6.0                  
