@@ -448,7 +448,9 @@ output$multiAvailableDatasetsCheckboxUI <- renderUI({
       nrow(available),
       " datasets. Select up to 12 to load.",
       if (any(lengths(chips) > 0)) {
-        " Datasets of the same name differ in the parameters their chips show (hover for the parameter)."
+        differ <- unique(unlist(lapply(chips, names)))
+        differ[differ == "samples"] <- "samples (by what their names share)"
+        paste0(" Runs of the same name differ in: ", paste(differ, collapse = ", "), ".")
       }
     )),
     checkboxGroupInput(
