@@ -92,6 +92,7 @@ tabItem(
               width = "85%"
             ),
             selectInput(inputId = "pTypeTile", choices = c("FDR", "Raw"), label = "P-Value:", selected = "Raw"),
+            uiOutput("pTypeTileNote"),
             selectInput(
               inputId = "pThresholdTile",
               choices = c(1.0, 0.1, 0.05, 0.01, 0.001, 0.0001, 0.00001),

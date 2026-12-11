@@ -195,7 +195,7 @@ observeEvent(
     # make the plot
     if (input$dataToBubble == "ORA") {
       bubblePlot <- ggplot(plotDFBubble, aes(x = Contrast, y = Label, fill = Contrast, size = Count))
-      bubblePlot <- bubblePlot + scale_fill_manual(values = coloursToUseBubble)
+      bubblePlot <- bubblePlot + scale_fill_manual(values = coloursToUseBubble, labels = multiLabel)
     } else if (input$dataToBubble == "GSEA") {
       # cols <- colorRamp2(breaks = c(-3, 0, 3), colors = c("#113D69FF", "#FFFFFFFF", "#801717FF"))
       # if(sum(plotDFBubble$NES < 0) == nrow(plotDFBubble) | sum(plotDFBubble$NES > 0) == nrow(plotDFBubble)) {
@@ -207,7 +207,7 @@ observeEvent(
       bubblePlot <- bubblePlot +
         scale_fill_gradient2(low = "royalblue4", mid = "white", high = "firebrick4", midpoint = 0)
     }
-    bubblePlot <- bubblePlot + geom_point(alpha = 0.8, pch = 21)
+    bubblePlot <- bubblePlot + geom_point(alpha = 0.8, pch = 21) + scale_x_discrete(labels = multiLabel)
     bubblePlot <- bubblePlot +
       scale_size(range = c(input$textSizeBubble / 2, input$textSizeBubble * 1.5), name = "Gene Count")
     bubblePlot <- bubblePlot + theme_classic()

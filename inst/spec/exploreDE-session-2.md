@@ -109,7 +109,12 @@ Written only when Multi DE datasets are loaded.
 ```
 
 `datasets` lists the loaded datasets **in display order**, under their
-display names (after any renaming):
+names (the keys the app uses for input ids, such as `multiGroupColour<name>`).
+An entry may also hold `label`: A name the user gave the dataset in Multi DE,
+shown in its place. Without one, the app builds the label from the file, the
+pair of groups, and the method. Files written before labels existed have
+none; there, a name that is not the dataset's name on loading (the contrast,
+or `<file>_<contrast>`) was a renaming, and is shown as the label.
 
 | `source` | Reference | Restored by |
 |---|---|---|
@@ -157,3 +162,4 @@ up, and save again.
 | 2026-10-30 | `exploreDE-session/2` | `.rds` removed (exploreDE 3.9.0); Save / Load Session out of beta. |
 | 2026-11-09 | `exploreDE-session/2` | Multi DE datasets from uploaded files (`source: upload`). |
 | 2026-12-02 | `exploreDE-session/2` | Multi DE datasets from `.h5ad` files on gStore (`source: link` with `contrast`). Files written before read as before. |
+| 2026-12-09 | `exploreDE-session/2` | Optional `label` on Multi DE datasets: Renaming changes the label, not the name. Files written before read as before. |

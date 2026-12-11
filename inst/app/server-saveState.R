@@ -216,6 +216,8 @@ restore_multi_datasets <- function(datasets) {
     r$eds
   }
   h5ad_cache <- new.env() # one read per file, however many of its contrasts
+  has_labels <- any(vapply(datasets, function(d) !is.null(d[["label"]]), logical(1)))
+  main_file <- multi_main_label()
   # withProgress evaluates in the caller's frame, so results come back as its value.
   res <- withProgress(message = "Restoring Multi DE datasets", value = 0, {
     out <- list()
@@ -250,6 +252,7 @@ restore_multi_datasets <- function(datasets) {
         if (length(hit)) obj <- hit[[1]] else missing_uploads <- c(missing_uploads, d[["file"]])
       }
       if (!is.null(obj)) {
+        obj$label <- multi_restored_label(d, obj, has_labels, main_file)
         out[[d[["name"]]]] <- obj
       } else if (!identical(d[["source"]], "upload")) {
         missing <- c(missing, d[["name"]])

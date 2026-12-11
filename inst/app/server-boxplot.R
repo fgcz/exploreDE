@@ -612,7 +612,8 @@ observeEvent(
           stroke = input$boxplotPointBorder,
           text_size = input$textSizeBoxplot,
           family = input$boxplotFont,
-          fixed_y = isTRUE(input$boxplotYScaleFree)
+          fixed_y = isTRUE(input$boxplotYScaleFree),
+          mark_below = lod_marks_below(eds_detection_limit_source(eds, selectedContrast()))
         )
     }
     if (!input$boxplotGrey) {

@@ -630,7 +630,14 @@
     warning(sprintf("DE '%s': %d feature(s) not in counts/rowData \u2014 dropped", cn, sum(!ok)))
   }
   pos <- match(tgt[ok], fid)
-  stat_cols <- c("effect_log2fc", "score_pvalue", "score_fdr", if ("score" %in% colnames(d)) "score")
+  # `abundance`: The test group's mean abundance (SAINTexpress avgAbd), for
+  # the Multi DE dot plot (spec section 5).
+  stat_cols <- c(
+    "effect_log2fc",
+    "score_pvalue",
+    "score_fdr",
+    intersect(c("score", "abundance"), colnames(d))
+  )
   for (col in stat_cols) {
     if (!col %in% colnames(can)) {
       can[[col]] <- rep(NA_real_, length(fid))
@@ -1279,7 +1286,8 @@
 #'   dictionary (`inst/dictionaries/column_patterns.json`), overridable with
 #'   `de_columns`. An optional extra score column (e.g. SAINTexpress's
 #'   `SaintScore`) is picked up by the dictionary alone and shown for display
-#'   under its own column name. To name contrasts freely, e.g. several methods
+#'   under its own column name; so is SAINTexpress's `avgAbd`, stored as
+#'   `abundance` for the Multi DE dot plot. To name contrasts freely, e.g. several methods
 #'   for one pair of groups, state their groups in `contrasts`.
 #' @param contrasts Optional: What each contrast of `de` compares, so that its
 #'   name can be anything (e.g. `WT_vs_KO_limma` and `WT_vs_KO_SAINT`, two

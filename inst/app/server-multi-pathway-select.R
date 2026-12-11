@@ -287,7 +287,7 @@ observeEvent(
       geom_point(aes(x = negLogP, y = ypos, size = Count)) +
       scale_x_continuous(expand = expansion(mult = c(0, 0.05))) +
       scale_y_continuous(breaks = seq_along(descs), labels = descs, expand = expansion(add = 0.6)) +
-      scale_colour_manual(values = cols) +
+      scale_colour_manual(values = cols, labels = multiLabel) +
       scale_size(range = c(ts / 3, ts) * scl, name = "Gene Count") +
       xlab(plab) +
       ylab(NULL) +
@@ -399,7 +399,7 @@ observeEvent(
         )
         # Recolour the pathway-node pies with the app's contrast colours
         # (cnetplot otherwise uses ggplot's default hue palette for Cluster).
-        p <- p + scale_fill_manual(values = cols, name = "Contrast")
+        p <- p + scale_fill_manual(values = cols, name = "Contrast", labels = multiLabel)
         p +
           theme(
             legend.title = element_text(size = input$textSizePwSelect, face = "bold"),

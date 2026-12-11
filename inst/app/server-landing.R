@@ -41,7 +41,7 @@ observeEvent(input$uploadH5ad, {
   failed <- character()
   opened <- NULL
   for (i in seq_len(nrow(f))) {
-    res <- load_h5ad_upload(f$datapath[i])
+    res <- load_h5ad_upload(f$datapath[i], name = f$name[i])
     if (isTRUE(res$ok)) {
       opened <- i
       break

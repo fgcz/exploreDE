@@ -33,7 +33,8 @@ multiMatReactive <- eventReactive(multiDeReactive$results, {
     df1 <- data.frame(
       "Gene" = seqAnno$feature_id,
       "LFC" = seqAnno$log2Ratio,
-      "pValue" = seqAnno$pValue,
+      # "Raw": A contrast without raw p-values (SAINTexpress) uses its FDR
+      "pValue" = multi_raw_or_fdr(seqAnno),
       "FDR" = seqAnno$fdr
     )
     colnames(df1)[2] <- names(results)[n]
@@ -467,10 +468,11 @@ observeEvent(
     }
 
     # Make a nice top annotation thing
+    # Shown by label (multiLabel()), the colours keyed alike.
     ha <- HeatmapAnnotation(
-      "Tests" = names(results),
+      "Tests" = multiLabel(names(results)),
       col = list(
-        "Tests" = coloursToUse
+        "Tests" = stats::setNames(coloursToUse, multiLabel(names(coloursToUse)))
       ),
       show_legend = T,
       annotation_legend_param = list(
@@ -480,7 +482,7 @@ observeEvent(
       gp = gpar(col = input$cellBorderColourTile1, lwd = input$cellBorderSizeTile1 / 10)
     )
 
-    colLabels <- colnames(mat1)
+    colLabels <- multiLabel(colnames(mat1))
 
     bnTile <- banana_on(bananaMode())
 
@@ -510,10 +512,7 @@ observeEvent(
       show_column_names = input$colnamesTile,
       show_row_names = F,
       column_names_centered = TRUE,
-      column_split = factor(
-        rep(c(names(results)), 1),
-        levels = c(names(results))
-      ),
+      column_split = factor(multiLabel(names(results)), levels = multiLabel(names(results))),
       border = TRUE,
       column_gap = unit(1, "mm"),
       column_title = paste("Top", input$tileDEGNumber, "DE"),
@@ -811,9 +810,9 @@ observeEvent(
 
           # Make a nice top annotation thing (re-deriving for safety)
           ha <- HeatmapAnnotation(
-            "Tests" = names(multiDeReactive$results),
+            "Tests" = multiLabel(names(multiDeReactive$results)),
             col = list(
-              "Tests" = coloursToUse
+              "Tests" = stats::setNames(coloursToUse, multiLabel(names(coloursToUse)))
             ),
             show_legend = T,
             annotation_legend_param = list(
@@ -849,14 +848,14 @@ observeEvent(
             show_row_names = TRUE, # Changed to TRUE for custom plots
             column_names_centered = TRUE,
             column_split = factor(
-              rep(c(names(multiDeReactive$results)), 1),
-              levels = c(names(multiDeReactive$results))
+              multiLabel(names(multiDeReactive$results)),
+              levels = multiLabel(names(multiDeReactive$results))
             ),
             border = TRUE,
             column_gap = unit(1, "mm"),
             column_title = customList[[plotty]][["plotTitle"]],
             top_annotation = ha,
-            # column_labels = colLabels, # colLabels might not be defined here, assuming it's from main observeEvent
+            column_labels = multiLabel(colnames(mat1)),
             rect_gp = gpar(col = input$cellBorderColourTile2, lwd = input$cellBorderSizeTile2 / 10),
             row_dend_width = unit(1, "cm"),
             column_dend_height = unit(1, "cm"),

@@ -69,16 +69,18 @@ multiDETableReactive <- reactive({
     # Match genes
     matchIdx <- match(baseTable$feature_id, seqAnno$match_key)
 
-    # Every record's seqAnno carries log2Ratio, pValue and fdr.
-    baseTable[[paste0(contrastName, "_log2FC")]] <- seqAnno$log2Ratio[matchIdx]
-    baseTable[[paste0(contrastName, "_pvalue")]] <- seqAnno$pValue[matchIdx]
-    baseTable[[paste0(contrastName, "_padj")]] <- seqAnno$fdr[matchIdx]
+    # Every record's seqAnno carries log2Ratio, pValue and fdr. Columns are
+    # headed by the contrast's label.
+    lab <- multiLabel(contrastName)
+    baseTable[[paste0(lab, "_log2FC")]] <- seqAnno$log2Ratio[matchIdx]
+    baseTable[[paste0(lab, "_pvalue")]] <- seqAnno$pValue[matchIdx]
+    baseTable[[paste0(lab, "_padj")]] <- seqAnno$fdr[matchIdx]
 
     # Base mean
     if ("baseMean" %in% colnames(seqAnno)) {
-      baseTable[[paste0(contrastName, "_baseMean")]] <- seqAnno$baseMean[matchIdx]
+      baseTable[[paste0(lab, "_baseMean")]] <- seqAnno$baseMean[matchIdx]
     } else if ("AveExpr" %in% colnames(seqAnno)) {
-      baseTable[[paste0(contrastName, "_baseMean")]] <- seqAnno$AveExpr[matchIdx]
+      baseTable[[paste0(lab, "_baseMean")]] <- seqAnno$AveExpr[matchIdx]
     }
   }
 

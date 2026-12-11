@@ -337,7 +337,7 @@ ui <- dashboardPage(
           $(document).on('shiny:inputchanged', function(event) {
             if (event.name === 'tabs') {
               var multiTabs = ['multiDataSelectionTab', 'multiDETableTab', 'multiBoxplotTab',
-                               'multiUpsetPlotTab', 'multiTilePlotTab', 'multiBubbleTab',
+                               'multiUpsetPlotTab', 'multiTilePlotTab', 'multiScatterTab', 'multiDotTab', 'multiBubbleTab',
                                'multiPathwaySelectTab', 'multiHeatmapTab', 'multiKeggTab'];
               if (multiTabs.indexOf(event.value) !== -1) {
                 $('body').addClass('multi-active');
@@ -391,6 +391,8 @@ ui <- dashboardPage(
       source("ui-tab-multi-boxplot.R", local = TRUE)$value,
       source("ui-tab-multi-upset.R", local = TRUE)$value,
       source("ui-tab-multi-tile.R", local = TRUE)$value,
+      source("ui-tab-multi-scatter.R", local = TRUE)$value,
+      source("ui-tab-multi-dot.R", local = TRUE)$value,
       source("ui-tab-multi-bubble.R", local = TRUE)$value,
       source("ui-tab-multi-pathway-select.R", local = TRUE)$value,
       source("ui-tab-multi-heatmap.R", local = TRUE)$value,
@@ -500,7 +502,8 @@ server <- function(input, output, session) {
   # Multi DE Reactives (defined early so they're available to server-initInputData.R)
   multiProjectInfo <- reactiveValues(projectDir = NULL)
   multiDeReactive <- reactiveValues(
-    results = list(),
+    results = list(), # the contrasts compared, in order
+    pool = list(), # every contrast loaded, so the picker can bring back removed ones
     available = NULL,
     menuUpdateTrigger = 0 # Add trigger to reactive values so it's accessible everywhere
   )
@@ -572,6 +575,8 @@ server <- function(input, output, session) {
       source("server-multi-heatmap.R", local = TRUE)
       source("server-multi-boxplot.R", local = TRUE)
       source("server-multi-tile.R", local = TRUE)
+      source("server-multi-scatter.R", local = TRUE)
+      source("server-multi-dot.R", local = TRUE)
       source("server-multi-kegg.R", local = TRUE)
       source("server-saveState.R", local = TRUE)
     },
@@ -701,7 +706,16 @@ server <- function(input, output, session) {
         multiTileItem <- menuItem(text = "DE Tile Plots", tabName = "multiTilePlotTab", icon = icon("th"))
         multiTileItem$attribs$class <- paste(multiTileItem$attribs$class, "multi-menu-item")
 
-        menuItems <- c(menuItems, list(multiDETableItem, multiBoxplotItem, multiUpsetItem, multiTileItem))
+        multiScatterItem <- menuItem(text = "Contrast Scatter", tabName = "multiScatterTab", icon = icon("braille"))
+        multiScatterItem$attribs$class <- paste(multiScatterItem$attribs$class, "multi-menu-item")
+
+        multiDotItem <- menuItem(text = "Dot Plot", tabName = "multiDotTab", icon = icon("circle-dot"))
+        multiDotItem$attribs$class <- paste(multiDotItem$attribs$class, "multi-menu-item")
+
+        menuItems <- c(
+          menuItems,
+          list(multiDETableItem, multiBoxplotItem, multiUpsetItem, multiTileItem, multiScatterItem, multiDotItem)
+        )
 
         # Pathway tabs (only for RNASeq)
         if (dataType == "RNASeq") {

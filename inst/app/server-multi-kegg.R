@@ -143,8 +143,9 @@ observeEvent(
         }
 
         output$KEGGOrder <- function() {
+          # The order the pathview colour slices follow, shown by label
           d1 <- lapply(1:length(results), function(i) {
-            names(results)[i]
+            multiLabel(names(results)[i])
           }) %>%
             data.frame()
           colnames(d1) <- paste("Contrast", 1:length(results))

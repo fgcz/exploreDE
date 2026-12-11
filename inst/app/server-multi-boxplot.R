@@ -736,7 +736,8 @@ observeEvent(
           stroke = input$multiBoxplotPointBorder,
           text_size = input$textSizeMultiBoxplot,
           family = input$multiBoxplotFont,
-          fixed_y = isTRUE(input$multiBoxplotYScaleFree)
+          fixed_y = isTRUE(input$multiBoxplotYScaleFree),
+          mark_below = lod_marks_below(multiBoxplotDataReactive()$detectionLimitSource)
         )
     }
 

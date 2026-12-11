@@ -336,6 +336,31 @@ test_that("the caption does not say what the model did with runs below the LOD",
   expect_no_match(caption, "raised|instead", perl = TRUE)
 })
 
+test_that("runs below the LOD are crossed only for a limit computed with prolfqua 1.8's rule", {
+  expect_true(lod_marks_below(LOD_SOURCE_COMPUTED))
+  expect_false(lod_marks_below(LOD_SOURCE_SUPPLIED))
+  expect_false(lod_marks_below("prolfquapp analysis record"))
+  expect_false(lod_marks_below(NA_character_))
+  expect_false(lod_marks_below(NULL))
+
+  pts <- lod_plot_data(lod_melt(), 2.247)
+  n_point_layers <- function(mark_below) {
+    p <- ggplot2::ggplot(lod_melt(), ggplot2::aes(x = G_, y = Counts)) +
+      lod_layers(pts, 2.247, "G_", mark_below = mark_below)
+    built <- ggplot2::ggplot_build(p)$data
+    sum(vapply(built, function(d) "alpha" %in% colnames(d) && nrow(d) == nrow(pts), logical(1)))
+  }
+  expect_identical(n_point_layers(TRUE), 2L) # hollow points and crosses
+  expect_identical(n_point_layers(FALSE), 1L) # hollow points only
+  caption <- function(mark_below) {
+    l <- lod_layers(pts, 2.247, "G_", mark_below = mark_below)
+    l[[length(l)]]$caption
+  }
+  expect_match(caption(TRUE), "Crosses: Measured below the limit.", fixed = TRUE)
+  expect_no_match(caption(FALSE), "Crosses", fixed = TRUE)
+  expect_match(caption(FALSE), "Hollow points: Not quantified, shown at the limit.\nBelow each group", fixed = TRUE)
+})
+
 test_that("the LOD is drawn only on its own scale", {
   expect_true(lod_applicable("intensities", "intensities"))
   expect_false(lod_applicable("intensities_raw", "intensities"))

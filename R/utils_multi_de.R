@@ -252,3 +252,183 @@ multi_restore_link <- function(d, roots, access_ok, read_h5ad, cache = new.env()
   hit <- Filter(function(x) identical(x[["source"]][["contrast"]], d[["contrast"]]), recs)
   if (length(hit)) hit[[1]] else NULL
 }
+
+# ---- Labels and choosing contrasts -----------------------------------------------
+# A Multi DE record is keyed by its name ("<file>_<contrast>"), which input ids,
+# column names, and saved sessions use. What the app shows is a label built from
+# the file, the pair of groups, and the method; the user may edit it
+# (`record$label`). Keys never change when a label does.
+
+#' Short names for the files in Multi DE
+#'
+#' The underscore-separated parts every file shares at the start and at the
+#' end are left out, and underscores become spaces: `o43844_timstof_diann_pep2`
+#' and `o43844_astral_diann_pep2` become "timstof diann" and "astral diann".
+#' With fewer than two files, or when leaving the parts out would make a name
+#' empty or two names the same, the names are only spaced.
+#'
+#' @param files File labels (`record$source$file`).
+#' @return The short names, named by file label (one per unique file).
+#' @noRd
+multi_file_short_names <- function(files) {
+  u <- unique(as.character(files[!is.na(files) & nzchar(files)]))
+  spaced <- stats::setNames(gsub("_", " ", u), u)
+  if (length(u) < 2L) {
+    return(spaced)
+  }
+  tok <- strsplit(u, "_", fixed = TRUE)
+  n_shared <- function(lists) {
+    k <- 0L
+    while (k < min(lengths(lists)) && length(unique(vapply(lists, `[`, "", k + 1L))) == 1L) {
+      k <- k + 1L
+    }
+    k
+  }
+  pre <- n_shared(tok)
+  suf <- n_shared(lapply(tok, rev))
+  short <- vapply(
+    tok,
+    function(t) {
+      keep <- if (length(t) > pre + suf) t[(pre + 1L):(length(t) - suf)] else character()
+      paste(keep, collapse = " ")
+    },
+    ""
+  )
+  if (any(!nzchar(short)) || anyDuplicated(short)) {
+    return(spaced)
+  }
+  stats::setNames(short, u)
+}
+
+#' The file, pair of groups, and method of a Multi DE record
+#'
+#' @param rec A Multi DE record.
+#' @param key Its name.
+#' @param main_file The label of the loaded dataset's file, for its own
+#'   contrasts (`source$kind == "contrast"`), or `NULL`.
+#' @return `list(file, pair, method)`, `NA` where unknown. `pair` is the
+#'   test and reference groups ("WT_tuft vs cKO_tuft", from `designLevels`),
+#'   else the contrast as the dataset names it, else the key.
+#' @noRd
+multi_record_parts <- function(rec, key, main_file = NULL) {
+  src <- rec[["source"]]
+  file <- src[["file"]] %||% if (identical(src[["kind"]], "contrast")) main_file
+  pair <- .multi_group_pair(rec[["designLevels"]])
+  if (is.na(pair)) {
+    pair <- .multi_one_string(rec[["contrastKey"]] %||% src[["contrast"]])
+  }
+  list(
+    file = .multi_one_string(file),
+    pair = if (is.na(pair)) key else pair,
+    method = .multi_one_string(rec[["method"]])
+  )
+}
+
+# A single non-empty string, else NA.
+.multi_one_string <- function(x) {
+  if (is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)) x else NA_character_
+}
+
+# "<test> vs <reference>" from a record's two groups, else NA.
+.multi_group_pair <- function(groups) {
+  if (!is.character(groups) || length(groups) != 2L || anyNA(groups) || !all(nzchar(groups))) {
+    return(NA_character_)
+  }
+  paste(groups[[1]], "vs", groups[[2]])
+}
+
+#' The table of Multi DE records: file, pair of groups, method, and label
+#'
+#' Labels show what tells the records apart: The file only when there are
+#' several files ([multi_file_short_names()]), the pair of groups always (with
+#' spaces for underscores), the method only when there are several methods,
+#' joined by a middle dot. A label the user gave (`record$label`) is kept as it
+#' is. Labels are made unique.
+#'
+#' @param results Named list of Multi DE records.
+#' @param main_file See [multi_record_parts()].
+#' @return A data frame with one row per record, in order: `key`, `file`,
+#'   `pair`, `method`, and `label`.
+#' @noRd
+multi_record_table <- function(results, main_file = NULL) {
+  keys <- names(results) %||% character()
+  parts <- Map(multi_record_parts, results, keys, MoreArgs = list(main_file = main_file))
+  field <- function(f) vapply(parts, function(p) p[[f]], "", USE.NAMES = FALSE)
+  tab <- data.frame(key = keys, file = field("file"), pair = field("pair"), method = field("method"))
+  if (!nrow(tab)) {
+    tab$label <- character()
+    return(tab)
+  }
+  label <- .multi_built_labels(tab)
+  given <- vapply(results, function(r) .multi_one_string(r[["label"]]), "", USE.NAMES = FALSE)
+  label[!is.na(given)] <- given[!is.na(given)]
+  tab$label <- make.unique(label, sep = " ")
+  tab
+}
+
+# The labels multi_record_table() builds: File (when several), groups, and
+# method (when several).
+.multi_built_labels <- function(tab) {
+  short <- multi_file_short_names(tab$file)
+  na <- rep(NA_character_, nrow(tab))
+  file <- if (length(short) > 1L) unname(short[tab$file]) else na
+  method <- if (length(unique(stats::na.omit(tab$method))) > 1L) tab$method else na
+  parts <- cbind(file, gsub("_", " ", tab$pair), method)
+  apply(parts, 1L, function(p) paste(p[!is.na(p)], collapse = " \u00b7 "))
+}
+
+#' Multi DE labels, named by key
+#' @inheritParams multi_record_table
+#' @return Character, named by key.
+#' @noRd
+multi_record_labels <- function(results, main_file = NULL) {
+  tab <- multi_record_table(results, main_file)
+  stats::setNames(tab$label, tab$key)
+}
+
+#' Choose Multi DE records by file, pair of groups, and method
+#'
+#' @param pool All records loaded (named list).
+#' @param current The records shown now, whose order is kept.
+#' @param files,pairs,methods The chosen values; empty or `NULL` means any.
+#'   `methods` may hold `"(none)"` for records without a method.
+#' @param main_file See [multi_record_parts()].
+#' @return The chosen records of `pool`: Those in `current` first, in its
+#'   order, then the others in the pool's order.
+#' @noRd
+multi_choose_records <- function(pool, current, files = NULL, pairs = NULL, methods = NULL, main_file = NULL) {
+  tab <- multi_record_table(pool, main_file)
+  method <- ifelse(is.na(tab$method), "(none)", tab$method)
+  keep <- (!length(files) | tab$file %in% files) &
+    (!length(pairs) | tab$pair %in% pairs) &
+    (!length(methods) | method %in% methods)
+  chosen <- tab$key[keep]
+  ordered <- c(intersect(names(current), chosen), setdiff(chosen, names(current)))
+  pool[ordered]
+}
+
+#' Whether a Multi DE record has raw p-values
+#'
+#' SAINTexpress has none (`pValue` all NA, `fdr` = BFDR).
+#' @param rec A Multi DE record (`seqAnno` with `pValue`).
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+multi_record_has_pvalue <- function(rec) {
+  p <- rec$seqAnno$pValue
+  !is.null(p) && any(!is.na(p))
+}
+
+#' A contrast's raw p-values, or its FDR when it has none
+#'
+#' For "Raw" in the Multi DE Tile and Upset tabs: A contrast without raw
+#' p-values (SAINTexpress) is judged on its FDR, not left out.
+#' @param seqAnno A Multi DE record's `seqAnno`.
+#' @return Numeric, one per row.
+#' @noRd
+multi_raw_or_fdr <- function(seqAnno) {
+  if (multi_record_has_pvalue(list(seqAnno = seqAnno))) {
+    as.numeric(seqAnno$pValue)
+  } else {
+    as.numeric(seqAnno$fdr)
+  }
+}

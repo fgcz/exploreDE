@@ -23,11 +23,13 @@ test_that("the contrasts of several uploaded files are compared in Multi DE", {
   expect_true("multiDataSelectionTab" %in% app_menu_tabs(app))
 
   app_open_tab(app, "multiDataSelectionTab")
-  expect_setequal(multi_datasets_when(app, c(own, paste0("design2_", own))), c(own, paste0("design2_", own)))
+  # With several files, the first file's contrasts are named by it too
+  two <- c(paste0("design1_", own), paste0("design2_", own))
+  expect_setequal(multi_datasets_when(app, two), two)
 
   app$upload_file(multiUploadH5ad = design3, timeout_ = 180e3)
   app$wait_for_idle()
-  three <- c(own, paste0("design2_", own), paste0("design3_", own))
+  three <- c(two, paste0("design3_", own))
   expect_setequal(multi_datasets_when(app, three), three)
 
   # A file without contrasts adds nothing
@@ -67,7 +69,7 @@ test_that("DE Tile Plots draw the same contrast loaded twice", {
   app$wait_for_value(output = "settingsTable", timeout = 180e3)
   app$wait_for_idle()
   app_open_tab(app, "multiDataSelectionTab")
-  both <- c("treated_vs_control", "copy_treated_vs_control")
+  both <- c("one_treated_vs_control", "copy_treated_vs_control")
   expect_setequal(multi_datasets_when(app, both), both)
 
   app_open_tab(app, "multiTilePlotTab")
@@ -94,4 +96,84 @@ test_that("an uploaded .rds is refused, on the landing page and in Multi DE", {
   app$upload_file(multiUploadH5ad = rds, timeout_ = 180e3)
   app$wait_for_idle()
   expect_setequal(multi_datasets(app), before)
+})
+
+# Files holding several methods for one pair of groups (build_explore_h5ad(
+# contrasts =)): The contrasts are chosen by file, pair, and method; the table
+# and the colour list show labels, while the keys (input ids, sessions) stay.
+test_that("Multi DE contrasts are chosen by file and method, and shown by label", {
+  skip_if_not_installed("anndataR")
+  dir <- withr::local_tempdir()
+  dds <- make_toy_dds(n_genes = 80, seed = 1)
+  res <- DESeq2::results(dds, contrast = c("condition", "treated", "control"))
+  pair <- function(model) list(factor = "condition", test = "treated", reference = "control", model = model)
+  a <- file.path(dir, "o1_runA_x.h5ad")
+  build_explore_h5ad(
+    dds,
+    out = a,
+    omics = "rnaseq",
+    de = list(tc_wald = res, tc_lrt = res),
+    contrasts = list(tc_wald = pair("Wald"), tc_lrt = pair("LRT")),
+    organism = "Homo sapiens"
+  )
+  b <- file.path(dir, "o1_runB_x.h5ad")
+  file.copy(a, b)
+  keys <- c(paste0("o1_runA_x_", c("tc_lrt", "tc_wald")), paste0("o1_runB_x_", c("tc_lrt", "tc_wald")))
+
+  app <- app_session("multi-pick")
+  app$upload_file(uploadH5ad = c(a, b), timeout_ = 180e3)
+  app$wait_for_value(output = "settingsTable", timeout = 180e3)
+  app$wait_for_idle()
+  app_open_tab(app, "multiDataSelectionTab")
+  expect_setequal(multi_datasets_when(app, keys), keys)
+
+  # The table: One name per row, with file, contrast, and method; searchable
+  headers <- function() {
+    unlist(app$get_js(
+      "Array.from(document.querySelectorAll('#multiSelectedDatasetsTable thead tr:first-child th')).map(th => th.innerText.trim())"
+    ))
+  }
+  names_shown <- function() {
+    unlist(app$get_js(
+      "Array.from(document.querySelectorAll('#multiSelectedDatasetsTable tbody tr td:first-child')).map(td => td.innerText)"
+    ))
+  }
+  app_wait_for(app, function() "Method" %in% headers())
+  expect_identical(headers(), c("Name", "File", "Contrast", "Method"))
+  expect_true(app$get_js("!!document.querySelector('#multiSelectedDatasetsTable .dataTables_filter input')"))
+  expect_true("runA · treated vs control · LRT" %in% names_shown())
+  # The colour list shows labels too
+  colour_labels <- unlist(app$get_js(
+    "Array.from(document.querySelectorAll('#multiColourPickerUI label')).map(l => l.innerText.trim())"
+  ))
+  expect_true("runB · treated vs control · Wald" %in% colour_labels)
+
+  # Wald only, every file: The method drops out of the labels
+  app_wait_for(app, function() isTRUE(app$get_js("!!document.getElementById('multiPickMethod')")))
+  app$set_inputs(multiPickMethod = "Wald")
+  app$click("multiPickApply")
+  wald <- keys[grepl("wald$", keys)]
+  expect_identical(multi_datasets_when(app, wald), wald)
+  app_wait_for(app, function() length(names_shown()) == 2L)
+  dt_rows <- app$get_js("$('#multiSelectedDatasetsTable table.dataTable').DataTable().rows().count()")
+  expect_identical(as.integer(dt_rows), 2L)
+  expect_setequal(names_shown(), c("runA · treated vs control", "runB · treated vs control"))
+
+  # Empty boxes bring every contrast back, the ones shown first
+  app$set_inputs(multiPickMethod = character(0))
+  app$click("multiPickApply")
+  all_back <- multi_datasets_when(app, keys)
+  expect_identical(all_back[1:2], wald)
+
+  # A new name is a label: The keys stay
+  app$wait_for_value(input = "multiRename_1", timeout = 60e3)
+  app$set_inputs(multiRename_1 = "Mine")
+  app$click("multiUpdateNames")
+  app_wait_for(app, function() "Mine" %in% names_shown())
+  expect_identical(multi_datasets(app), all_back)
+
+  for (tab in setdiff(grep("^multi", app_menu_tabs(app), value = TRUE), "multiDataSelectionTab")) {
+    app_open_tab(app, tab)
+    expect_identical(app_output_errors(app), character(0), label = paste("R errors on", tab))
+  }
 })

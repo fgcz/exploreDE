@@ -212,9 +212,11 @@ multiPathwayHeatmapObjectReactive <- reactive({
   )
 
   contrastColours <- contrastColours[colnames(heatmapMat)]
+  # Shown by label (multiLabel()), the colours keyed alike.
+  names(contrastColours) <- multiLabel(names(contrastColours))
 
   topAnnotation <- HeatmapAnnotation(
-    Contrast = colnames(heatmapMat),
+    Contrast = multiLabel(colnames(heatmapMat)),
     col = list(Contrast = unlist(contrastColours)),
     annotation_name_gp = gpar(fontsize = input$textSizeMultiPathwayHeatmap),
     annotation_legend_param = list(
@@ -250,6 +252,7 @@ multiPathwayHeatmapObjectReactive <- reactive({
 
   ht <- Heatmap(
     heatmapMat,
+    column_labels = multiLabel(colnames(heatmapMat)),
     name = legendTitle,
     col = colFun,
     top_annotation = topAnnotation,

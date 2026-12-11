@@ -123,13 +123,16 @@ observeEvent(
   ignoreNULL = TRUE
 )
 
-# Publish an already-built eds into the shared reactive.
-set_eds <- function(eds, seUnfiltered = NULL, dataDir = NULL) {
+# Publish an already-built eds into the shared reactive. `name` is the file's
+# name when the path does not carry it (an upload's datapath); Multi DE labels
+# the dataset's contrasts by it (multi_main_label()).
+set_eds <- function(eds, seUnfiltered = NULL, dataDir = NULL, name = NULL) {
   res <- list(.eds = eds)
   if (!is.null(seUnfiltered)) {
     res$seUnfiltered <- seUnfiltered
   }
   attr(res, "dataDir") <- dataDir
+  attr(res, "dataName") <- name %||% if (!is.null(dataDir)) basename(sub("/+$", "", dataDir))
   edsState(res)
 
   # Reset the app-wide contrast for the new dataset. Deliberately NOT seeded to
@@ -435,7 +438,7 @@ load_h5ad_from_link <- function(url) {
       paste0(conditionMessage(fetched), ". Links to finished jobs expire; check that the job still exists.")
     ))
   }
-  res <- load_h5ad_upload(path)
+  res <- load_h5ad_upload(path, name = basename(sub("[?#].*$", "", url)))
   if (!isTRUE(res$ok)) {
     fail("Could not load this file", res$msg)
   }
@@ -471,7 +474,7 @@ load_local_file <- function(path) {
   if (inherits(eds, "error")) {
     return(conditionMessage(eds))
   }
-  set_eds(eds, dataDir = if (dir.exists(path)) path else dirname(path))
+  set_eds(eds, dataDir = if (dir.exists(path)) path else dirname(path), name = basename(path))
   NULL
 }
 
@@ -518,12 +521,12 @@ h5ad_uploads_only <- function(files) {
   files[ok, , drop = FALSE]
 }
 
-load_h5ad_upload <- function(path) {
+load_h5ad_upload <- function(path, name = basename(path)) {
   res <- read_h5ad_upload(path)
   if (!isTRUE(res$ok)) {
     return(res[c("ok", "msg")])
   }
-  set_eds(res$eds)
+  set_eds(res$eds, name = name)
   list(ok = TRUE, msg = NULL)
 }
 
@@ -539,8 +542,41 @@ multi_notify_failed <- function(records, what) {
   }
 }
 
+# The label of the loaded dataset's file, as files added to Multi DE are
+# labelled (multi_upload_label()); NULL when it has no name.
+multi_main_label <- function() {
+  name <- attr(isolate(edsState()), "dataName")
+  if (is.null(name) || !nzchar(name)) {
+    return(NULL)
+  }
+  multi_upload_label(name)
+}
+
+# The loaded dataset's own contrasts join Multi DE under their bare names
+# (cKO_tuft_vs_cKO_crypt). Once a file joins them, they are named
+# "<file>_<contrast>" as that file's are, in `results` and in the pool alike.
+multi_label_main_records <- function(results) {
+  main_label <- multi_main_label()
+  # Only names still the bare contrast; a record restored under another name keeps it.
+  own <- vapply(results, function(x) identical(x$source$kind, "contrast"), logical(1))
+  bare <- own & names(results) == vapply(results, function(x) x$source$contrast %||% "", "")
+  if (is.null(main_label) || !any(bare)) {
+    return(results)
+  }
+  names(results)[bare] <- paste0(main_label, "_", names(results)[bare])
+  results
+}
+
+# Label the loaded dataset's own contrasts by their file in Multi DE and its
+# pool, when another file's records join them.
+multi_label_main_everywhere <- function() {
+  multiDeReactive$results <- multi_label_main_records(isolate(multiDeReactive$results))
+  multiDeReactive$pool <- multi_label_main_records(isolate(multiDeReactive$pool))
+}
+
 # Append Multi DE records after the ones already there. When Multi DE is
-# empty, the loaded dataset's own contrasts join first, under their own names.
+# empty, the loaded dataset's own contrasts join first; with the records of
+# another file they are labelled by their file (multi_label_main_records()).
 # A record name is an input id too, so names are made unique.
 multi_append_records <- function(records) {
   current <- isolate(multiDeReactive$results)
@@ -549,6 +585,10 @@ multi_append_records <- function(records) {
     own <- multi_records_from_dataset(main)
     multi_notify_failed(own, "the loaded dataset")
     current <- c(current, own)
+  }
+  if (length(records)) {
+    current <- multi_label_main_records(current)
+    multiDeReactive$pool <- multi_label_main_records(isolate(multiDeReactive$pool))
   }
   results <- c(current, records)
   names(results) <- make.unique(names(results), sep = "_")

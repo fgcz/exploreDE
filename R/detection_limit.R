@@ -305,12 +305,29 @@ lod_quantified_labels <- function(pts, group_col, lod, value = "Counts", fixed_y
   lab
 }
 
+#' Whether the boxplot crosses runs measured below the detection limit
+#'
+#' Only for a limit exploreDE computed with prolfqua 1.8's rule, where the
+#' model raised those runs to the limit (see `lod_layers()`).
+#'
+#' @param source `eds_detection_limit_source()`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+lod_marks_below <- function(source) {
+  identical(source, LOD_SOURCE_COMPUTED)
+}
+
 #' Layers that show the detection limit on a boxplot
 #'
 #' A dashed line at the LOD labelled "Detection limit", each run not quantified
-#' as a hollow point at the LOD, a cross on each run measured below the LOD, and
-#' "x/n" quantified runs under each group. Nothing says what the model did with
-#' the runs below the LOD: That depends on the prolfqua version. The
+#' as a hollow point at the LOD, and "x/n" quantified runs under each group.
+#' With `mark_below`, a cross on each run measured below the LOD too. Only a
+#' limit exploreDE computed with prolfqua 1.8's rule (prolfquapp 2.11-2.12) is
+#' drawn so: That prolfqua raised such runs to the limit, so the cross marks a
+#' value the model did not use. A supplied or recorded limit comes from newer
+#' prolfqua (>= 1.17.1), which uses those values as measured, so they are
+#' ordinary points, and the line already shows them below it
+#' (`lod_marks_below()`). The
 #' point layers take the same beeswarm settings and data as the plot's own
 #' points (draw those from `pts` too), so they land on the same positions.
 #'
@@ -322,6 +339,8 @@ lod_quantified_labels <- function(pts, group_col, lod, value = "Counts", fixed_y
 #' @param text_size Base font size of the plot (pt).
 #' @param family Font family.
 #' @param fixed_y Whether the panels share one y-axis.
+#' @param mark_below Whether to cross the runs measured below the LOD
+#'   (`lod_marks_below()`).
 #' @return A list of ggplot2 components, to add with `+`.
 #' @noRd
 lod_layers <- function(
@@ -334,7 +353,8 @@ lod_layers <- function(
   stroke = 0.5,
   text_size = 11,
   family = "",
-  fixed_y = FALSE
+  fixed_y = FALSE,
+  mark_below = TRUE
 ) {
   txt <- 0.7 * text_size / ggplot2::.pt
   point_aes <- function(alpha_col) {
@@ -377,8 +397,8 @@ lod_layers <- function(
     } else {
       swarm(".lod_missing", fill = "white", colour = "black", stroke = stroke)
     },
-    # Runs measured below the LOD: a cross.
-    swarm(".lod_below", shape = 4, colour = "black", stroke = max(stroke, 0.8)),
+    # Runs measured below the LOD: a cross, where the model did not use them.
+    if (mark_below) swarm(".lod_below", shape = 4, colour = "black", stroke = max(stroke, 0.8)),
     ggplot2::geom_text(
       data = labels,
       mapping = ggplot2::aes(x = .data[[group_col]], y = .data$.lod_y, label = .data$.lod_label),
@@ -393,7 +413,7 @@ lod_layers <- function(
         format(round(lod, 3), nsmall = 3),
         "): The value the model used\nfor runs without a measurement.\n",
         "Hollow points: Not quantified, shown at the limit.\n",
-        "Crosses: Measured below the limit.\n",
+        if (mark_below) "Crosses: Measured below the limit.\n",
         "Below each group: Runs quantified."
       )
     )

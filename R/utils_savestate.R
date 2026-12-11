@@ -164,18 +164,19 @@ save_state_multi_inputs <- function(x) {
 #' when the link is an `.h5ad`), a contrast of the loaded dataset
 #' (`source = "contrast"`) or a contrast of an uploaded file
 #' (`source = "upload"`, with the file's label). Datasets without a recorded
-#' source are left out.
+#' source are left out. A name the user gave in Multi DE is saved as `label`.
 #'
 #' @param results `multiDeReactive$results`: A named list of Multi DE objects,
 #'   each carrying `$source` (`list(kind, link)`, `list(kind, link, file,
 #'   contrast)`, `list(kind, contrast)` or `list(kind, file, contrast)`).
 #' @return A list of `list(name, source, link)` / `list(name, source, link,
 #'   contrast)` / `list(name, source, contrast)` / `list(name, source, file,
-#'   contrast)`.
+#'   contrast)`, each with `label` when the record has one.
 #' @noRd
 save_state_multi_datasets <- function(results) {
   out <- list()
   for (nm in names(results)) {
+    n0 <- length(out)
     src <- results[[nm]][["source"]]
     kind <- src[["kind"]]
     if (identical(kind, "link") && is.character(src[["link"]])) {
@@ -190,10 +191,44 @@ save_state_multi_datasets <- function(results) {
     } else if (identical(kind, "upload") && is.character(src[["file"]]) && is.character(src[["contrast"]])) {
       out[[length(out) + 1L]] <- list(name = nm, source = "upload", file = src[["file"]], contrast = src[["contrast"]])
     }
+    label <- results[[nm]][["label"]]
+    if (length(out) > n0 && is.character(label) && length(label) == 1L && nzchar(label)) {
+      out[[length(out)]]$label <- label
+    }
   }
   out
 }
 # nolint end
+
+#' The label of a Multi DE record restored from a saved session
+#'
+#' The saved `label` when there is one. A session saved before labels existed
+#' has none, and a dataset renamed then was saved under its new name: That name
+#' is kept as the label when it is not a name the record is given on loading
+#' (the contrast, or "<file>_<contrast>", the loaded dataset's own contrasts
+#' taking its file's label).
+#'
+#' @param d One saved dataset ([save_state_multi_datasets()]).
+#' @param rec The restored record.
+#' @param has_labels Whether the session saved labels (any dataset has one).
+#' @param main_file The label of the loaded dataset's file, or `NULL`.
+#' @return A label, or `NULL` to show the one built from the record.
+#' @noRd
+multi_restored_label <- function(d, rec, has_labels, main_file = NULL) {
+  label <- .multi_one_string(d[["label"]])
+  if (!is.na(label)) {
+    return(label)
+  }
+  con <- .multi_one_string(d[["contrast"]])
+  name <- .multi_one_string(d[["name"]])
+  if (has_labels || is.na(con) || is.na(name)) {
+    return(NULL)
+  }
+  file <- multi_record_parts(rec, name, main_file)$file
+  natural <- c(con, if (!is.na(file)) paste0(file, "_", con))
+  # make.unique() may have added "_1", "_2", ...
+  if (name %in% natural || sub("_[0-9]+$", "", name) %in% natural) NULL else name
+}
 
 # ---- JSON session files (format exploreDE-session/2) -----------------------
 # See inst/spec/exploreDE-session-2.md. JSON can only hold text, numbers,
@@ -338,6 +373,10 @@ save_state_from_json <- function(path, max_bytes = 5 * 1024^2) {
     contrast <- .json_one(d[["contrast"]])
     if (kind == "link" && !is.na(contrast)) {
       out$contrast <- contrast
+    }
+    label <- .json_one(d[["label"]])
+    if (!is.na(label) && nzchar(label)) {
+      out$label <- label
     }
     out
   })

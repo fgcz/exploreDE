@@ -34,6 +34,7 @@ tabItem(
         width = 6,
         solidHeader = TRUE,
         status = "success",
+        uiOutput("multiPickerUI"),
         DT::dataTableOutput("multiSelectedDatasetsTable"),
         br(),
         uiOutput("multiContrastOrderBucket"),

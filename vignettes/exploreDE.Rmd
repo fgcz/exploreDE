@@ -91,7 +91,7 @@ The menu on the left shows only the tabs the loaded data supports:
 | Counts | Ordination, Heatmaps, Boxplots, Correlations, Replicability, Count QC | always; Count QC for RNA-seq and CRISPR data |
 | DE Results | DE Table, Volcano Plots, DE QC | the dataset has DE results |
 | Pathway Analyses | Over-Representation Analysis, Gene Set Enrichment Analysis, Pathway Tile Plots, KEGG Pathway Plots | RNA-seq with DE results; tiles need GO annotation or a KEGG organism; KEGG needs human, mouse or rat |
-| Multi DE Analysis | Data Selection, Integrated DE Table, Multi-Contrast Boxplots, Upset/Venn Plots, DE Tile Plots, and pathway bubble plots and heatmaps for RNA-seq | contrasts are loaded in Data Selection |
+| Multi DE Analysis | Data Selection, Integrated DE Table, Multi-Contrast Boxplots, Upset/Venn Plots, DE Tile Plots, Contrast Scatter, Dot Plot, and pathway bubble plots and heatmaps for RNA-seq | contrasts are loaded in Data Selection |
 
 Every tab has its settings on the left and the figure on the right; the figure's size, fonts and download format are under **Figure settings** or **Download**. Two things are shared across tabs:
 

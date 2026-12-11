@@ -308,10 +308,11 @@ observeEvent(
       if (is.null(selectedPalette) || length(selectedPalette) == 0) {
         selectedPalette <- names(colourPaletteList2)[1]
       }
+      labels <- multiLabels()
       lapply(seq_along(names(multiDeReactive$results)), function(i) {
         colourpicker::colourInput(
           inputId = (paste0("multiGroupColour", names(multiDeReactive$results)[[i]]) %>% gsub(" ", "_", .)),
-          label = names(multiDeReactive$results)[[i]],
+          label = labels[[names(multiDeReactive$results)[[i]]]],
           value = rep(as.character(unlist(colourPaletteList2[selectedPalette])), times = 5)[i],
           palette = "square",
           closeOnClick = TRUE,
@@ -508,6 +509,7 @@ observeEvent(input$multiLoadSelected, {
           next
         }
         formatted$source <- list(kind = "link", link = resolved$link) # for saved sessions
+        multi_label_main_everywhere()
         multiDeReactive$results[[name]] <- formatted
       }
 
@@ -620,6 +622,7 @@ observeEvent(input$multiImportButton, {
         next
       }
       formatted$source <- list(kind = "link", link = resolved$link) # for saved sessions
+      multi_label_main_everywhere()
       multiDeReactive$results[[name]] <- formatted
     }
   })
@@ -637,27 +640,120 @@ observeEvent(input$multiImportButton, {
 })
 
 # 3. Selected Datasets Management
-output$multiSelectedDatasetsTable <- DT::renderDataTable({
-  req(length(multiDeReactive$results) > 0)
-  tab <- data.frame(
-    Name = names(multiDeReactive$results),
-    Type = sapply(multiDeReactive$results, function(x) x$dataType),
-    stringsAsFactors = FALSE
-  )
-  # The contrast and its method, when a file says which: Several methods for
-  # the same two groups are otherwise told apart by their names alone.
-  contrast_lab <- vapply(multiDeReactive$results, function(x) x$contrastLabel %||% "", character(1))
-  contrast_key <- vapply(multiDeReactive$results, function(x) x$contrastKey %||% "", character(1))
-  if (any(contrast_lab != contrast_key)) {
-    tab$Contrast <- contrast_lab
-  }
-  tab %>%
-    DT::datatable(
-      selection = "multiple",
-      editable = FALSE, # Disable inline editing - use text inputs below instead
-      # Every dataset, not the first 10: dom = "t" has no pager to reach the rest.
-      options = list(dom = "t", paging = FALSE)
+# Every record is keyed by its name ("<file>_<contrast>"): input ids, column
+# names, and saved sessions use it. The tabs show its label instead (file,
+# pair of groups, method; R/utils_multi_de.R), which "Update Names" edits.
+multiRecordTable <- reactive({
+  multi_record_table(multiDeReactive$results, multi_main_label())
+})
+multiLabels <- reactive({
+  tab <- multiRecordTable()
+  stats::setNames(tab$label, tab$key)
+})
+# The labels of `keys` (unnamed), for plots; a key without a record stays as it is.
+multiLabel <- function(keys) {
+  keys <- as.character(keys)
+  lab <- unname(multiLabels()[keys])
+  ifelse(is.na(lab), keys, lab)
+}
+
+# The pool: Every record loaded, so contrasts taken out (by the picker or
+# "Remove Selected") can be chosen again. Records keep their edits there.
+observeEvent(multiDeReactive$results, {
+  results <- multiDeReactive$results
+  pool <- isolate(multiDeReactive$pool)
+  pool[names(results)] <- results
+  multiDeReactive$pool <- pool
+})
+
+# Choose contrasts by file, pair of groups, and method, from the pool. Offered
+# when the pool holds more than one of any of them.
+output$multiPickerUI <- renderUI({
+  pool <- multiDeReactive$pool
+  req(length(pool) > 1)
+  tab <- multi_record_table(pool, multi_main_label())
+  pick <- function(id, label, values, placeholder) {
+    values <- sort(unique(values))
+    if (length(values) < 2) {
+      return(NULL)
+    }
+    selectizeInput(
+      inputId = id,
+      label = label,
+      choices = values,
+      selected = isolate(input[[id]]),
+      multiple = TRUE,
+      options = list(placeholder = placeholder, plugins = list("remove_button"))
     )
+  }
+  pickers <- list(
+    pick("multiPickFile", "File", stats::na.omit(tab$file), "Every file"),
+    pick("multiPickPair", "Contrast", tab$pair, "Every contrast"),
+    pick("multiPickMethod", "Method", ifelse(is.na(tab$method), "(none)", tab$method), "Every method")
+  )
+  req(any(!vapply(pickers, is.null, logical(1))))
+  tagList(
+    h5(tags$b("Choose contrasts to compare")),
+    helpText(sprintf(
+      "%d contrasts loaded, %d compared. Leave a box empty for all.",
+      length(pool),
+      length(multiDeReactive$results)
+    )),
+    Filter(Negate(is.null), pickers),
+    actionButton("multiPickApply", "Compare these", icon = icon("filter"), class = "btn-info"),
+    hr()
+  )
+})
+
+observeEvent(input$multiPickApply, {
+  chosen <- multi_choose_records(
+    multiDeReactive$pool,
+    multiDeReactive$results,
+    files = input$multiPickFile,
+    pairs = input$multiPickPair,
+    methods = input$multiPickMethod,
+    main_file = multi_main_label()
+  )
+  if (!length(chosen)) {
+    showNotification("No loaded contrast matches this choice.", type = "warning")
+    return()
+  }
+  # Multi DE holds contrasts before and after, so the sidebar stays as it is
+  # (rebuilding it hides this tab for a moment, and DT then keeps the old rows).
+  multiDeReactive$results <- chosen
+  showNotification(sprintf("Comparing %d contrasts.", length(chosen)), type = "message")
+})
+
+# Rendered in the browser (server = FALSE): A few dozen rows at most, and the
+# server-side table kept showing the rows from before "Compare these".
+output$multiSelectedDatasetsTable <- DT::renderDataTable(server = FALSE, {
+  req(length(multiDeReactive$results) > 0)
+  rt <- multiRecordTable()
+  tab <- data.frame(Name = rt$label, stringsAsFactors = FALSE)
+  # File, contrast, and method, so long names need not be read: Shown when
+  # any record has them.
+  if (any(!is.na(rt$file))) {
+    tab$File <- rt$file
+  }
+  if (any(rt$pair != rt$key)) {
+    tab$Contrast <- rt$pair
+  }
+  if (any(!is.na(rt$method))) {
+    tab$Method <- rt$method
+  }
+  types <- vapply(multiDeReactive$results, function(x) x$dataType %||% NA_character_, character(1))
+  if (length(unique(types)) > 1) {
+    tab$Type <- types
+  }
+  DT::datatable(
+    tab,
+    rownames = FALSE,
+    selection = "multiple",
+    editable = FALSE, # Disable inline editing - use text inputs below instead
+    filter = "top",
+    # Every dataset, searchable and sortable; no pager.
+    options = list(dom = "ft", paging = FALSE)
+  )
 })
 
 # Render rename text inputs dynamically
@@ -668,10 +764,11 @@ observeEvent(
     req(length(multiDeReactive$results) > 0)
 
     output$multiRenameInputsUI <- renderUI({
+      labels <- multiLabels()
       tagList(
         h5("Edit Dataset Names:"),
         lapply(seq_along(names(multiDeReactive$results)), function(i) {
-          currentName <- names(multiDeReactive$results)[[i]]
+          currentName <- labels[[names(multiDeReactive$results)[[i]]]]
           textInput(
             inputId = paste0("multiRename_", i),
             label = paste0("Dataset ", i, ":"),
@@ -695,12 +792,14 @@ observeEvent(input$multiUpdateNames, {
   # Store current tab before making changes
   currentTab <- isolate(input$tabs)
 
-  # Collect all new names from the text inputs
+  # Collect all new names from the text inputs. They are labels: The records'
+  # keys (input ids, saved sessions) stay as they are.
   newNames <- character(length(multiDeReactive$results))
   hasChanges <- FALSE
+  labels <- isolate(multiLabels())
 
   for (i in seq_along(names(multiDeReactive$results))) {
-    oldName <- names(multiDeReactive$results)[i]
+    oldName <- labels[[names(multiDeReactive$results)[i]]]
     inputId <- paste0("multiRename_", i)
     newName <- trimws(input[[inputId]])
 
@@ -729,19 +828,12 @@ observeEvent(input$multiUpdateNames, {
     return()
   }
 
-  # Clear figure reactives before updating to prevent stale observers crashing
-  multiBoxplotFiguresReactive$boxplot <- NULL
-  multiBoxplotFiguresReactive$barplot <- NULL
-  tilePlots$top <- NULL
-  tilePlots$custom <- NULL
-  tilePlots$go <- NULL
-  multiBubbleReactive$plot <- NULL
-  multiUpsetReactive$plot <- NULL
-
-  # Apply the changes by rebuilding the list
-  temp_results <- list()
-  for (i in seq_along(multiDeReactive$results)) {
-    temp_results[[newNames[i]]] <- multiDeReactive$results[[i]]
+  # A changed name becomes the record's label; the plots are redrawn with it.
+  temp_results <- multiDeReactive$results
+  for (i in seq_along(temp_results)) {
+    if (newNames[i] != labels[[names(temp_results)[i]]]) {
+      temp_results[[i]]$label <- newNames[i]
+    }
   }
 
   # Update reactive values
@@ -771,11 +863,19 @@ observeEvent(input$multiRemoveSelected, {
   # Assign back
   multiDeReactive$results <- temp_results
 
-  showNotification("Selected datasets removed.", type = "message")
+  showNotification(
+    if (length(multiDeReactive$pool) > length(temp_results)) {
+      "Selected datasets removed. Choose them again above to bring them back."
+    } else {
+      "Selected datasets removed."
+    },
+    type = "message"
+  )
 })
 
 observeEvent(input$multiClearAll, {
   multiDeReactive$results <- list()
+  multiDeReactive$pool <- list()
 })
 
 # 3b. Contrast Order Bucket (drag-and-drop reordering)
@@ -785,9 +885,10 @@ observeEvent(
     output$multiContrastOrderBucket <- renderUI({
       req(multiDeReactive$results)
       req(length(multiDeReactive$results) > 0)
+      # Shows the labels, returns the keys (data-rank-id).
       sortable::rank_list(
         text = "Drag to reorder contrasts:",
-        labels = as.list(names(multiDeReactive$results)),
+        labels = as.list(multiLabels()[names(multiDeReactive$results)]),
         input_id = "multiContrastOrder",
         options = sortable::sortable_options(multiDrag = TRUE)
       )
@@ -823,20 +924,47 @@ observeEvent(input$multiApplyOrder, {
 # producers (SAINTexpress: pValue all NA, fdr = BFDR) fall back to FDR in the
 # multi Tile / Upset tabs, mirroring eds$has_pvalue() in the single-contrast tabs.
 multiHasPvalue <- reactive({
-  any(vapply(
-    multiDeReactive$results,
-    function(x) {
-      p <- x$seqAnno$pValue
-      !is.null(p) && any(!is.na(p))
-    },
-    logical(1)
+  any(vapply(multiDeReactive$results, multi_record_has_pvalue, logical(1)))
+})
+# The keys of the loaded contrasts without raw p-values. With "Raw" chosen,
+# these are judged on their FDR (multi_raw_or_fdr()).
+multiNoPvalue <- reactive({
+  res <- multiDeReactive$results
+  names(res)[!vapply(res, multi_record_has_pvalue, logical(1))]
+})
+# Says which contrasts "Raw" judges on their FDR, under the Tile and Upset inputs.
+multiNoPvalueNote <- function(p_type) {
+  missing <- multiNoPvalue()
+  if (!identical(p_type, "Raw") || !length(missing) || !isTRUE(multiHasPvalue())) {
+    return(NULL)
+  }
+  helpText(paste0(
+    "No raw p-values (e.g. SAINTexpress), so judged on FDR: ",
+    paste(multiLabel(missing), collapse = ", "),
+    "."
   ))
+}
+output$pTypeTileNote <- renderUI(multiNoPvalueNote(input$pTypeTile))
+output$pTypeUpsetNote <- renderUI(multiNoPvalueNote(input$pTypeUpset))
+
+# "all", "some", or "none" of the loaded contrasts have raw p-values. With only
+# some (e.g. SAINTexpress next to limma), the Tile plot defaults to FDR, so
+# every contrast is judged alike.
+multiPvalueCoverage <- reactive({
+  if (!isTRUE(multiHasPvalue())) {
+    "none"
+  } else if (length(multiNoPvalue())) {
+    "some"
+  } else {
+    "all"
+  }
 })
 
-observeEvent(multiHasPvalue(), {
+observeEvent(multiPvalueCoverage(), {
   req(length(multiDeReactive$results) > 0)
   if (multiHasPvalue()) {
-    updateSelectInput(session, "pTypeTile", choices = c("FDR", "Raw"), selected = isolate(input$pTypeTile) %||% "Raw")
+    tile_default <- if (multiPvalueCoverage() == "some") "FDR" else isolate(input$pTypeTile) %||% "Raw"
+    updateSelectInput(session, "pTypeTile", choices = c("FDR", "Raw"), selected = tile_default)
     updateRadioButtons(
       session,
       "pTypeUpset",

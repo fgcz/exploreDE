@@ -81,6 +81,11 @@ observeEvent(
         }
       }
 
+      # "Raw": A contrast without raw p-values (SAINTexpress) uses its FDR
+      if (identical(pTypeUpset, "pValue") && !multi_record_has_pvalue(list(seqAnno = seqAnno1))) {
+        p <- "fdr"
+      }
+
       # Calculate lists
       up <- seqAnno1$feature_id[which(
         as.numeric(seqAnno1[[p]]) <= as.numeric(input$pThresholdUpset) &
@@ -234,7 +239,7 @@ observe({
     checkboxGroupInput(
       inputId = "UpsetTableGroupsGenes",
       label = "Select which contrasts you wish to see the overlapping genes/pathways between",
-      choiceNames = names(gl1),
+      choiceNames = multiLabel(names(gl1)),
       choiceValues = seq_along(names(gl1))
     )
   })
@@ -307,6 +312,9 @@ observeEvent(
     )
     colours <- unlist(colours)
     greyscale <- col2hex(c("grey87", "grey99"))
+    # The sets are shown by their labels from here on.
+    names(gl1) <- multiLabel(names(gl1))
+    names(colours) <- names(gl1)
 
     # Makin' venns like its 2012 ----
     if (input$upsetOrVenn == "Venn" & length(results) <= 3) {
@@ -364,6 +372,18 @@ observeEvent(
     if (input$upsetOrVenn == "Upset") {
       output$UpsetPlot <- NULL
       output$upsetError <- NULL
+      # make_comb_mat() takes at most 31 sets; its error here closed the whole
+      # session (e.g. four files of nine contrasts each).
+      if (length(gl1) > 31) {
+        multiUpsetReactive$plot <- NULL
+        output$upsetError <- renderUI({
+          h5(sprintf(
+            "An Upset plot can compare up to 31 contrasts; %d are selected. Choose fewer in Data Selection.",
+            length(gl1)
+          ))
+        })
+        return()
+      }
       if (!length(which(as.numeric(lengths(gl1)) >= 1)) >= 2) {
         output$upsetError <- renderUI({
           h5("There are no overlapping DE features/pathways based on current settings/input data.")

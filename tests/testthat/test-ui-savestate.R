@@ -41,7 +41,7 @@ test_that("restoring a session brings back the loaded dataset's own contrast in 
     app_open_tab(app, "multiDataSelectionTab")
     app$upload_file(multiUploadH5ad = other, timeout_ = 180e3)
     app$wait_for_idle()
-    both <- c("treated_vs_control", "B_treated_vs_control")
+    both <- c("main_treated_vs_control", "B_treated_vs_control")
     expect_setequal(multi_datasets_when(app, both), both)
     app_open_tab(app, "saveStateTab")
     app$wait_for_js("!!$('#download_state_json').attr('href')")
@@ -59,5 +59,6 @@ test_that("restoring a session brings back the loaded dataset's own contrast in 
   expect_match(status, "1 of 2 datasets restored", fixed = TRUE)
   expect_match(status, "add B again", fixed = TRUE)
   app_open_tab(fresh, "multiDataSelectionTab")
-  expect_identical(multi_datasets(fresh), "treated_vs_control")
+  # Restored under the name it was saved with
+  expect_identical(multi_datasets(fresh), "main_treated_vs_control")
 })

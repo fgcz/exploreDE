@@ -290,7 +290,7 @@ label_rows <- function(mat, mode = "feature_id", width = NULL) {
   mat
 }
 
-lapply(c("heatmap", "ordination", "volcano", "multiTile"), function(tab) {
+lapply(c("heatmap", "ordination", "volcano", "multiTile", "multiScatter", "multiDot"), function(tab) {
   output[[paste0("fb_label_mode_", tab)]] <- renderUI({
     # Isoform feature_ids already carry the gene symbol (Gene_ENST...), and
     # labelling by symbol alone would make a gene's transcripts indistinguishable.
@@ -340,7 +340,7 @@ search_mode_choices <- function(mode, default) {
 }
 
 # Multi DE tabs manage their own selectize / clearing (see server-multi-*.R).
-lapply(c(fb_input_tabs, "correlation", "multiBoxplot", "multiTile"), function(tab) {
+lapply(c(fb_input_tabs, "correlation", "multiBoxplot", "multiTile", "multiScatter", "multiDot"), function(tab) {
   output[[paste0("fb_search_mode_", tab)]] <- renderUI({
     # Only show radio when at least one alternative lookup exists
     has_gene <- !is.null(eds$proteomics_choices("gene")$lookup)

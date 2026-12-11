@@ -97,6 +97,7 @@ tabItem(
               selected = "FDR",
               inline = TRUE
             ),
+            uiOutput("pTypeUpsetNote"),
             selectInput(
               inputId = "pThresholdUpset",
               choices = c(1.0, 0.1, 0.05, 0.01, 0.001, 0.0001, 0.00001),
