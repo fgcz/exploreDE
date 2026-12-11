@@ -1,50 +1,50 @@
 # ============================================================================
-# buildCitationsList
+# build_citations_list
 # ============================================================================
-test_that("buildCitationsList always includes SUSHI / FastQC / MultiQC / fastp / R / exploreDE", {
-  cits <- buildCitationsList(aligner = "STAR", de_method = "DESeq2")
+test_that("build_citations_list always includes SUSHI / FastQC / MultiQC / fastp / R / exploreDE", {
+  cits <- build_citations_list(aligner = "STAR", de_method = "DESeq2")
   expect_true(all(c("SUSHI", "FastQC", "MultiQC", "fastp", "R", "exploreDE") %in% names(cits)))
 })
 
-test_that("buildCitationsList adds aligner-specific citations", {
-  expect_true("STAR" %in% names(buildCitationsList("STAR", "DESeq2")))
-  expect_true("Kallisto" %in% names(buildCitationsList("Kallisto", "DESeq2")))
+test_that("build_citations_list adds aligner-specific citations", {
+  expect_true("STAR" %in% names(build_citations_list("STAR", "DESeq2")))
+  expect_true("Kallisto" %in% names(build_citations_list("Kallisto", "DESeq2")))
   # FeatureCounts pulls in both Rsubread and STAR
-  fc <- buildCitationsList("FeatureCounts", "DESeq2")
+  fc <- build_citations_list("FeatureCounts", "DESeq2")
   expect_true(all(c("Rsubread", "STAR") %in% names(fc)))
 })
 
-test_that("buildCitationsList adds DESeq2 / edgeR citations per DE method", {
-  expect_true("DESeq2" %in% names(buildCitationsList("STAR", "DESeq2")))
-  expect_true("edgeR" %in% names(buildCitationsList("STAR", "edgeR")))
+test_that("build_citations_list adds DESeq2 / edgeR citations per DE method", {
+  expect_true("DESeq2" %in% names(build_citations_list("STAR", "DESeq2")))
+  expect_true("edgeR" %in% names(build_citations_list("STAR", "edgeR")))
 })
 
-test_that("buildCitationsList adds clusterProfiler only when run_go = TRUE", {
-  with_go <- buildCitationsList("STAR", "DESeq2", run_go = TRUE)
-  without_go <- buildCitationsList("STAR", "DESeq2", run_go = FALSE)
+test_that("build_citations_list adds clusterProfiler only when run_go = TRUE", {
+  with_go <- build_citations_list("STAR", "DESeq2", run_go = TRUE)
+  without_go <- build_citations_list("STAR", "DESeq2", run_go = FALSE)
   expect_true("clusterProfiler" %in% names(with_go))
   expect_false("clusterProfiler" %in% names(without_go))
 })
 
-test_that("buildCitationsList adds GENCODE citation only when ref_build references GENCODE", {
-  with_g <- buildCitationsList("STAR", "DESeq2", ref_build = "Homo_sapiens/GENCODE/GRCh38")
-  without_g <- buildCitationsList("STAR", "DESeq2", ref_build = "Homo_sapiens/Ensembl/GRCh38")
+test_that("build_citations_list adds GENCODE citation only when ref_build references GENCODE", {
+  with_g <- build_citations_list("STAR", "DESeq2", ref_build = "Homo_sapiens/GENCODE/GRCh38")
+  without_g <- build_citations_list("STAR", "DESeq2", ref_build = "Homo_sapiens/Ensembl/GRCh38")
   expect_true("GENCODE" %in% names(with_g))
   expect_false("GENCODE" %in% names(without_g))
 })
 
 
 # ============================================================================
-# getFastpVersion
+# get_fastp_version
 # ============================================================================
-test_that("getFastpVersion returns NULL when no *_preprocessing.log exists", {
+test_that("get_fastp_version returns NULL when no *_preprocessing.log exists", {
   td <- tempfile("fastp_empty_")
   dir.create(file.path(td, "sub"), recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE))
-  expect_null(getFastpVersion(file.path(td, "sub")))
+  expect_null(get_fastp_version(file.path(td, "sub")))
 })
 
-test_that("getFastpVersion extracts the version from a preprocessing log", {
+test_that("get_fastp_version extracts the version from a preprocessing log", {
   td <- tempfile("fastp_ok_")
   dir.create(file.path(td, "sub"), recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE))
@@ -52,14 +52,14 @@ test_that("getFastpVersion extracts the version from a preprocessing log", {
     c("Running fastp v0.23.4 ...", "some other output"),
     file.path(td, "sample_preprocessing.log")
   )
-  expect_equal(getFastpVersion(file.path(td, "sub")), "0.23.4")
+  expect_equal(get_fastp_version(file.path(td, "sub")), "0.23.4")
 })
 
 
 # ============================================================================
-# generateMethodsText — end-to-end on a synthetic param bundle
+# generate_methods_text — end-to-end on a synthetic param bundle
 # ============================================================================
-test_that("generateMethodsText produces the expected sections for RNASeq/STAR/DESeq2", {
+test_that("generate_methods_text produces the expected sections for RNASeq/STAR/DESeq2", {
   param <- list(
     refBuild = "Homo_sapiens/GENCODE/GRCh38.p13/Annotation/Release_42-2023-01-30",
     featureLevel = "gene",
@@ -70,7 +70,7 @@ test_that("generateMethodsText produces the expected sections for RNASeq/STAR/DE
   )
   pkg_versions <- c(DESeq2 = "1.42.0", edgeR = "version unavailable", clusterProfiler = "4.10.0")
 
-  sections <- generateMethodsText(
+  sections <- generate_methods_text(
     param = param,
     aligner = "STAR",
     de_method = "DESeq2",
@@ -88,9 +88,9 @@ test_that("generateMethodsText produces the expected sections for RNASeq/STAR/DE
   expect_match(sections$data_processing, "SUSHI")
 })
 
-test_that("generateMethodsText omits go_analysis when runGO is FALSE", {
+test_that("generate_methods_text omits go_analysis when runGO is FALSE", {
   param <- list(refBuild = "GRCh38", runGO = FALSE)
-  sections <- generateMethodsText(
+  sections <- generate_methods_text(
     param = param,
     aligner = "STAR",
     de_method = "DESeq2",
@@ -101,9 +101,9 @@ test_that("generateMethodsText omits go_analysis when runGO is FALSE", {
   expect_false("go_analysis" %in% names(sections))
 })
 
-test_that("generateMethodsText picks the Kallisto / edgeR wording when configured that way", {
+test_that("generate_methods_text picks the Kallisto / edgeR wording when configured that way", {
   param <- list(refBuild = "Mus_musculus/GENCODE/GRCm39", runGO = FALSE)
-  sections <- generateMethodsText(
+  sections <- generate_methods_text(
     param = param,
     aligner = "Kallisto",
     de_method = "edgeR",
@@ -118,12 +118,12 @@ test_that("generateMethodsText picks the Kallisto / edgeR wording when configure
 
 test_that("methods helpers report what they cannot find without catching errors", {
   dir <- withr::local_tempdir()
-  expect_identical(detectAligner(file.path(dir, "result")), "Unknown")
-  expect_null(getFastpVersion(file.path(dir, "result")))
+  expect_identical(detect_aligner(file.path(dir, "result")), "Unknown")
+  expect_null(get_fastp_version(file.path(dir, "result")))
   writeLines(c("some line", "fastp v0.23.4, time used"), file.path(dir, "s1_preprocessing.log"))
-  expect_identical(getFastpVersion(file.path(dir, "result")), "0.23.4")
+  expect_identical(get_fastp_version(file.path(dir, "result")), "0.23.4")
   expect_identical(
-    getPackageVersions(c("stats", "exploreDE.no.such.pkg")),
+    get_package_versions(c("stats", "exploreDE.no.such.pkg")),
     c(stats = as.character(utils::packageVersion("stats")), exploreDE.no.such.pkg = "version unavailable")
   )
 })

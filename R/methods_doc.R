@@ -53,8 +53,8 @@ library_size_text <- function(dataset) {
 
 #' build_methods_docx
 #' The Methods `.docx`: notice, library preparation placeholder, the analysis
-#' sections from [generateMethodsText()], and the references.
-#' @param sections List from `generateMethodsText()`: `data_processing`,
+#' sections from `generate_methods_text()`, and the references.
+#' @param sections List from `generate_methods_text()`: `data_processing`,
 #'   `trimming`, `mapping`, `de_analysis`, and `go_analysis` (`NULL` when GO
 #'   was not run).
 #' @param citations Named list of citation strings.

@@ -128,16 +128,16 @@ test_that("fb_pattern_ui builds the pattern box, the regex tick box and the info
 })
 
 
-# --- getPackageVersions -----------------------------------------------------
-test_that("getPackageVersions returns a valid version string for installed packages", {
-  vers <- getPackageVersions(c("base", "stats"))
+# --- get_package_versions -----------------------------------------------------
+test_that("get_package_versions returns a valid version string for installed packages", {
+  vers <- get_package_versions(c("base", "stats"))
   expect_length(vers, 2)
   expect_named(vers, c("base", "stats"))
   expect_true(all(grepl("^[0-9]", vers)))
 })
 
-test_that("getPackageVersions returns 'version unavailable' for unknown packages", {
-  vers <- getPackageVersions("this_package_definitely_does_not_exist_42")
+test_that("get_package_versions returns 'version unavailable' for unknown packages", {
+  vers <- get_package_versions("this_package_definitely_does_not_exist_42")
   expect_equal(unname(vers), "version unavailable")
 })
 

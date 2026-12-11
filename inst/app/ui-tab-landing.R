@@ -5,18 +5,7 @@ tabItem(
       column(
         width = 9,
         box(
-          title = tagList(
-            icon("upload"),
-            "Load your own data",
-            tags$span(
-              "BETA",
-              style = paste0(
-                "margin-left:8px; padding:1px 7px; font-size:11px; font-weight:700; ",
-                "letter-spacing:0.5px; color:#fff; background:#f0ad4e; border-radius:3px; ",
-                "vertical-align:middle;"
-              )
-            )
-          ),
+          title = tagList(icon("upload"), "Load your own data"),
           width = NULL,
           solidHeader = TRUE,
           status = "primary",

@@ -93,7 +93,7 @@ multi_pair_table <- function(rec_x, rec_y, fdr = 0.05, lfc = 0, keep_missing = F
 
 #' Scatter of one contrast against another
 #'
-#' @param tab From [multi_pair_table()].
+#' @param tab From `multi_pair_table()`.
 #' @param x_lab,y_lab Axis titles (the contrasts' labels).
 #' @param colour_by `"class"` (significance class) or `"fdr"` (-log10 of the
 #'   lower of the two FDRs).
@@ -210,6 +210,7 @@ multi_pair_scatter <- function(
 #' @inheritParams multi_pair_scatter
 #' @param feature_labels Named character: Hover names by `feature_id`; the id is
 #'   used where none is given.
+#' @param width,height Widget size in pixels; `NULL` fills the container.
 #' @return A plotly widget.
 #' @noRd
 multi_pair_plotly <- function(
@@ -220,7 +221,9 @@ multi_pair_plotly <- function(
   feature_labels = NULL,
   point_size = 1.5,
   alpha = 0.7,
-  class_colours = c("#7B3294", "#D95F02", "#1B9E77", "grey70")
+  class_colours = c("#7B3294", "#D95F02", "#1B9E77", "grey70"),
+  width = NULL,
+  height = NULL
 ) {
   colour_by <- match.arg(colour_by)
   name <- if (is.null(feature_labels)) tab$feature_id else unname(feature_labels[tab$feature_id])
@@ -254,7 +257,7 @@ multi_pair_plotly <- function(
   # As in the static plot: Not significant drawn first, significant on top.
   tab <- tab[order(tab$class == "Neither", decreasing = TRUE), , drop = FALSE]
   marker <- function(d, ...) list(size = 4 * point_size, opacity = alpha, symbol = d$symbol, ...)
-  p <- plotly::plot_ly()
+  p <- plotly::plot_ly(width = width, height = height)
   if (colour_by == "class") {
     cols <- stats::setNames(class_colours, levels(tab$class))
     for (cl in levels(tab$class)) {
@@ -368,7 +371,7 @@ multi_dot_features <- function(results, n = 10L, fdr = NULL) {
 #'
 #' @param results Named list of Multi DE records, in the order shown.
 #' @param features Feature ids, in the order shown.
-#' @param prohits Use the ProHits-Viz encoding (needs [multi_has_abundance()]).
+#' @param prohits Use the ProHits-Viz encoding (needs `multi_has_abundance()`).
 #' @param fdr_tiers Two FDR cut-offs, strictest first.
 #' @param abundance_cap Highest abundance coloured; `NULL` for the 95th
 #'   centile of those shown.
@@ -416,7 +419,7 @@ multi_dot_table <- function(results, features, prohits = TRUE, fdr_tiers = c(0.0
 
 #' The order of features and contrasts in the dot plot
 #'
-#' @param tab From [multi_dot_table()].
+#' @param tab From `multi_dot_table()`.
 #' @param features,contrasts The order when not clustered.
 #' @param cluster_rows,cluster_cols Cluster features / contrasts
 #'   (hierarchical, Ward's method, on the fill values; missing as 0).
@@ -440,8 +443,8 @@ multi_dot_order <- function(tab, features, contrasts, cluster_rows = TRUE, clust
 
 #' The dot plot
 #'
-#' @param tab From [multi_dot_table()].
-#' @param order From [multi_dot_order()].
+#' @param tab From `multi_dot_table()`.
+#' @param order From `multi_dot_order()`.
 #' @param contrast_labels,feature_labels Display labels, named by key / id.
 #' @param prohits The encoding `tab` was built with.
 #' @param palette A sequential RColorBrewer palette (ProHits-Viz encoding).

@@ -535,6 +535,8 @@ observeEvent(
     input$volcanoCountsX
     input$volcanoCountsY
     input$volcanoCountsSize
+    input$figWidthVolcano
+    input$figHeightVolcano
     volcanoResultsList()
   },
   ignoreInit = TRUE,
@@ -582,6 +584,8 @@ observeEvent(
     }
 
     figuresDataReactive$volcanoTableFull <- volcanoTableFull
+    # The label layers get the labelled features only; ggplot would drop the others with a warning
+    labelled_rows <- function(d) d[!is.na(d$Label), , drop = FALSE]
 
     # Create the MA plot
     maplot <- ggplot(volcanoTableFull, aes(x = Log2_Mean, y = log2Ratio_full))
@@ -613,6 +617,7 @@ observeEvent(
     if (input$volcanoShowGenes == TRUE) {
       maplot <- maplot +
         geom_label_repel(
+          data = labelled_rows,
           aes(label = Label, colour = Status),
           force = 2,
           nudge_y = as.numeric(input$geneLabelNudgeVolcanoY) / 10,
@@ -650,12 +655,11 @@ observeEvent(
       scale_y_continuous(limits = c(0, yPlotMax), breaks = within_breaks(0, yMaxVolcano)) +
       scale_x_continuous(limits = c(-xPlotMax, xPlotMax), breaks = within_breaks(-xMaxVolcano, xMaxVolcano))
     volcanoStatic <- volcanoStatic + theme_prism(base_size = input$textSizeVolcano, border = input$borderVolcano)
-    volcanoStatic <- volcanoStatic +
-      geom_vline(
-        xintercept = c(-as.numeric(input$lfcVolcano), as.numeric(input$lfcVolcano)),
-        col = "black",
-        linetype = "dashed"
-      )
+    # The fold-change threshold lines, when the threshold lies within the axis
+    lfcLine <- as.numeric(input$lfcVolcano)
+    if (isTRUE(lfcLine <= xPlotMax)) {
+      volcanoStatic <- volcanoStatic + geom_vline(xintercept = c(-lfcLine, lfcLine), col = "black", linetype = "dashed")
+    }
     volcanoStatic <- volcanoStatic + geom_hline(yintercept = volcano_y_threshold(), col = "black", linetype = "dashed")
     if (input$volcanoHaloStyle) {
       volcanoStatic <- volcanoStatic +
@@ -697,6 +701,7 @@ observeEvent(
     if (input$volcanoShowGenes) {
       volcanoStatic <- volcanoStatic +
         geom_label_repel(
+          data = labelled_rows,
           aes(label = Label, colour = Status),
           force = 3,
           nudge_y = as.numeric(input$geneLabelNudgeVolcanoY) / 10,
@@ -770,6 +775,8 @@ observeEvent(
       color = ~Status,
       colors = volcanoColours,
       text = ~hover_text,
+      width = input$figWidthVolcano,
+      height = input$figHeightVolcano,
       hovertemplate = paste(
         "Gene: %{text}<br>",
         "log2FC: %{x:.2f}<br>",
@@ -939,14 +946,12 @@ output$volcanoStatic <- renderPlot(
 output$volcanoPlotly <- renderPlotly({
   req(!is.null(figuresDataReactive$volcanoPlotly))
   volcanoPlotly <- figuresDataReactive$volcanoPlotly
-  volcanoPlotly <- plotly::config(
+  plotly::config(
     volcanoPlotly,
     displaylogo = FALSE,
     displayModeBar = TRUE,
     modeBarButtonsToRemove = c("toImage", "select2d", "lasso2d")
   )
-  volcanoPlotly %>%
-    plotly::layout(height = input$figHeightVolcano, width = input$figWidthVolcano)
 })
 # Download button for the plot
 # Download button for the plot

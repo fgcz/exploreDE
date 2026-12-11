@@ -208,7 +208,7 @@ save_state_multi_datasets <- function(results) {
 #' (the contrast, or "<file>_<contrast>", the loaded dataset's own contrasts
 #' taking its file's label).
 #'
-#' @param d One saved dataset ([save_state_multi_datasets()]).
+#' @param d One saved dataset (`save_state_multi_datasets()`).
 #' @param rec The restored record.
 #' @param has_labels Whether the session saved labels (any dataset has one).
 #' @param main_file The label of the loaded dataset's file, or `NULL`.

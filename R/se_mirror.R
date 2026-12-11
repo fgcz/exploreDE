@@ -759,6 +759,20 @@
 #'
 #' @param x Path to an `.h5ad` file, or an anndataR `AnnData` read from one.
 #' @return The SummarizedExperiment.
+#' @examples
+#' library(SummarizedExperiment)
+#' se <- readRDS(system.file("examples/proteomics/SummarizedExperiment.rds", package = "exploreDE"))
+#' de <- as.data.frame(rowData(se)$constrast_B_vs_A)
+#' path <- build_explore_h5ad(
+#'   se,
+#'   out = tempfile(fileext = ".h5ad"),
+#'   omics = "proteomics",
+#'   rowdata = de,
+#'   factors = "G_",
+#'   de = list(B_vs_A = de),
+#'   mirror = se
+#' )
+#' identical(se_from_h5ad(path), se)
 #' @export
 se_from_h5ad <- function(x) {
   adata <- if (is.character(x)) anndataR::read_h5ad(x, as = "InMemoryAnnData") else x

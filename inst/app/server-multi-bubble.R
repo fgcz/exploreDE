@@ -211,19 +211,25 @@ observeEvent(
     bubblePlot <- bubblePlot +
       scale_size(range = c(input$textSizeBubble / 2, input$textSizeBubble * 1.5), name = "Gene Count")
     bubblePlot <- bubblePlot + theme_classic()
-    highlightColsBubble <- highlightColsBubble[match(
-      sort(unique(plotDFBubble$Label)),
-      as.character(highlightColsBubble)
-    )]
+    # Each pathway label in the colour of the one contrast it comes from, black when it comes from several:
+    # coloured ggtext markdown, plain labels without ggtext.
+    if (rich_labels_available()) {
+      labelColours <- stats::setNames(names(highlightColsBubble), as.character(highlightColsBubble))
+      bubblePlot <- bubblePlot +
+        scale_y_discrete(labels = function(x) {
+          sprintf("<span style='color:%s'>%s</span>", labelColours[x], escape_label_markdown(x))
+        })
+    }
     bubblePlot <- bubblePlot +
       theme(
         axis.text.x = element_text(size = input$textSizeBubble, angle = 90, vjust = 0.5, hjust = 1, face = "bold"),
         axis.title.y = element_blank(),
-        axis.text.y = element_text(size = input$textSizeBubble, colour = names(highlightColsBubble), face = "bold"),
+        axis.text.y = element_text(size = input$textSizeBubble, face = "bold"),
         axis.title.x = element_blank(),
         legend.title = element_text(size = input$textSizeBubble, face = "bold"),
         legend.text = element_text(size = input$textSizeBubble, face = "bold")
-      )
+      ) +
+      rich_label_theme(axis_y = TRUE)
     if (input$dataToBubble == "ORA") {
       bubblePlot <- bubblePlot + guides(fill = guide_legend(override.aes = list(size = input$textSizeBubble)))
     }

@@ -21,7 +21,7 @@ License: MIT + file LICENSE
 URL: https://fgcz.github.io/exploreDE/, https://github.com/fgcz/exploreDE
 BugReports: https://github.com/fgcz/exploreDE/issues
 biocViews: Software, ShinyApps, GUI, Visualization, DifferentialExpression,
-  GeneExpression, RNASeq, Transcriptomics, Proteomics, CRISPR,
+  GeneExpression, RNASeq, Transcriptomics, Proteomics, Metabolomics, CRISPR,
   GeneSetEnrichment, Pathways, GO, KEGG
 Encoding: UTF-8
 Depends:

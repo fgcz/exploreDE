@@ -492,7 +492,7 @@ multiBoxplotCountsReactive <- eventReactive(
     }
 
     # Barplot Summary
-    countsBarplot <- dataSummary(
+    countsBarplot <- data_summary(
       data = countsBoxplotMelt[!is.na(countsBoxplotMelt$Counts), ],
       varname = "Counts",
       groupnames = c(input$multiBoxplotFactor1, "Feature")
@@ -670,7 +670,7 @@ observeEvent(
           fun = mean,
           position = position_dodge(0.9),
           colour = "black",
-          size = 0.4,
+          linewidth = 0.4,
           width = input$multiBoxplotMeanLine,
           show.legend = FALSE
         )
@@ -719,7 +719,7 @@ observeEvent(
           fun = mean,
           position = position_dodge(0.9),
           colour = "black",
-          size = 0.4,
+          linewidth = 0.4,
           width = input$multiBoxplotMeanLine,
           show.legend = FALSE
         )

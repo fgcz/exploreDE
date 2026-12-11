@@ -366,7 +366,7 @@ boxplotCountsReactive <- eventReactive(
     }
 
     # Get a data frame for the barplots
-    countsBarplot <- dataSummary(
+    countsBarplot <- data_summary(
       data = countsBoxplotMelt[!is.na(countsBoxplotMelt$Counts), ],
       varname = "Counts",
       groupnames = c(input$boxplotFactor1, "Feature")
@@ -535,7 +535,7 @@ observeEvent(
           fun = mean,
           position = position_dodge(0.9),
           colour = "black",
-          size = 0.4,
+          linewidth = 0.4,
           width = input$boxplotMeanLine,
           show.legend = FALSE
         )
@@ -595,7 +595,7 @@ observeEvent(
           fun = mean,
           position = position_dodge(0.9),
           colour = "black",
-          size = 0.4,
+          linewidth = 0.4,
           width = input$boxplotMeanLine,
           show.legend = FALSE
         )
@@ -734,7 +734,7 @@ observeEvent(
       barplot <- barplot +
         geom_beeswarm(
           data = countsBoxplotMelt,
-          aes_string(x = input$boxplotFactor1, y = "Counts"),
+          aes(x = .data[[input$boxplotFactor1]], y = Counts),
           pch = 21,
           size = input$boxplotPointSize,
           alpha = input$boxplotPointAlpha,

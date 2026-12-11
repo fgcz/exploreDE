@@ -40,12 +40,12 @@ count_result_summary <- function(param, se) {
   as.data.frame(settings)
 }
 
-#' detectAligner
+#' detect_aligner
 #' Inspect input_dataset.tsv to guess whether STAR / Kallisto / FeatureCounts was used.
 #' @param dataDir Analysis directory containing ../input_dataset.tsv
 #' @return Character: one of "STAR", "Kallisto", "FeatureCounts", "Unknown"
 #' @noRd
-detectAligner <- function(dataDir) {
+detect_aligner <- function(dataDir) {
   dataset_path <- file.path(dataDir, "../input_dataset.tsv")
   if (!file.exists(dataset_path)) {
     return("Unknown")
@@ -70,13 +70,13 @@ detectAligner <- function(dataDir) {
   "Unknown"
 }
 
-#' detectDEMethod
+#' detect_de_method
 #' Guess DE method (DESeq2 / edgeR) from dataDir string and param fields.
 #' @param dataDir Analysis directory string
 #' @param param Parameter list
 #' @return Character: "DESeq2" or "edgeR"
 #' @noRd
-detectDEMethod <- function(dataDir, param) {
+detect_de_method <- function(dataDir, param) {
   # First check directory path - most reliable
   if (grepl("DESeq2", dataDir, ignore.case = TRUE)) {
     return("DESeq2")
@@ -112,12 +112,12 @@ detectDEMethod <- function(dataDir, param) {
   return("DESeq2") # Default assumption
 }
 
-#' formatRefBuild
+#' format_ref_build
 #' Pretty-print a reference build path like "Homo_sapiens/GENCODE/GRCh38.p13/.../Release_42-..."
 #' @param ref_build Character reference build path
 #' @return Human-readable string (e.g. "GENCODE human genome build GRCh38.p13 (Release 42)")
 #' @noRd
-formatRefBuild <- function(ref_build) {
+format_ref_build <- function(ref_build) {
   # If ref_build is already formatted nicely, return as-is
   if (!grepl("/", ref_build)) {
     return(ref_build)
@@ -156,12 +156,12 @@ formatRefBuild <- function(ref_build) {
   return(formatted)
 }
 
-#' getFastpVersion
+#' get_fastp_version
 #' Scan preprocessing logs in `dirname(dataDir)` for the fastp version string.
 #' @param dataDir Analysis directory
 #' @return Version string or NULL
 #' @noRd
-getFastpVersion <- function(dataDir) {
+get_fastp_version <- function(dataDir) {
   log_files <- list.files(dirname(dataDir), pattern = "_preprocessing\\.log$", full.names = TRUE)
   if (length(log_files) == 0) {
     return(NULL)
@@ -173,12 +173,12 @@ getFastpVersion <- function(dataDir) {
   sub(".*fastp v([0-9.]+).*", "\\1", version_line[1])
 }
 
-#' getPackageVersions
+#' get_package_versions
 #' Look up installed versions of the given R packages (used for methods-text).
 #' @param packages Character vector of package names
 #' @return Named character vector of versions (or "version unavailable")
 #' @noRd
-getPackageVersions <- function(packages) {
+get_package_versions <- function(packages) {
   versions <- vapply(
     packages,
     function(pkg) {
@@ -189,15 +189,15 @@ getPackageVersions <- function(packages) {
   return(versions)
 }
 
-#' buildCitationsList
+#' build_citations_list
 #' Build a named list of citation strings for methods section of the report.
-#' @param aligner Aligner name from detectAligner()
-#' @param de_method DE method name from detectDEMethod()
+#' @param aligner Aligner name from detect_aligner()
+#' @param de_method DE method name from detect_de_method()
 #' @param run_go Logical; include clusterProfiler citation
 #' @param ref_build Reference build path (optional; drives GENCODE citation)
 #' @return Named list of citation strings
 #' @noRd
-buildCitationsList <- function(aligner, de_method, run_go = FALSE, ref_build = NULL) {
+build_citations_list <- function(aligner, de_method, run_go = FALSE, ref_build = NULL) {
   citations <- list()
 
   # Always cite SUSHI
@@ -292,18 +292,18 @@ buildCitationsList <- function(aligner, de_method, run_go = FALSE, ref_build = N
   return(citations)
 }
 
-#' generateMethodsText
+#' generate_methods_text
 #' Build the named list of methods-section paragraphs (trimming, mapping, DE analysis, GO, processing).
 #' @param param Parameter list from the SE
-#' @param aligner Aligner name from detectAligner()
-#' @param de_method DE method name from detectDEMethod()
-#' @param fastp_version Version string from getFastpVersion() (or NULL)
-#' @param pkg_versions Named character vector from getPackageVersions()
+#' @param aligner Aligner name from detect_aligner()
+#' @param de_method DE method name from detect_de_method()
+#' @param fastp_version Version string from get_fastp_version() (or NULL)
+#' @param pkg_versions Named character vector from get_package_versions()
 #' @param se SummarizedExperiment (for library-size info)
 #' @param raw_reads_text Optional prefix describing raw-read counts
 #' @return Named list of methods paragraphs
 #' @noRd
-generateMethodsText <- function(param, aligner, de_method, fastp_version, pkg_versions, se, raw_reads_text = "") {
+generate_methods_text <- function(param, aligner, de_method, fastp_version, pkg_versions, se, raw_reads_text = "") {
   sections <- list()
   sections$trimming <- methods_trimming_text(raw_reads_text, fastp_version)
   sections$mapping <- paste0(methods_mapping_text(param, aligner), " ", final_library_size_text(se))
@@ -315,7 +315,7 @@ generateMethodsText <- function(param, aligner, de_method, fastp_version, pkg_ve
   sections
 }
 
-# " (version x.y.z)" for a package of getPackageVersions(), or "".
+# " (version x.y.z)" for a package of get_package_versions(), or "".
 methods_version_text <- function(pkg_versions, pkg) {
   if (pkg_versions[pkg] != "version unavailable") paste0(" (version ", pkg_versions[pkg], ")") else ""
 }
@@ -349,7 +349,7 @@ methods_trimming_text <- function(raw_reads_text, fastp_version) {
 }
 
 methods_mapping_text <- function(param, aligner) {
-  ref_build <- formatRefBuild(if (!is.null(param$refBuild)) param$refBuild else "the reference genome")
+  ref_build <- format_ref_build(if (!is.null(param$refBuild)) param$refBuild else "the reference genome")
   feature_level <- if (!is.null(param$featureLevel)) param$featureLevel else "gene"
   transcript_types <- if (!is.null(param$transcriptTypes)) param$transcriptTypes else "protein-coding"
   # STAR and featureCounts share the alignment sentence and what was kept

@@ -118,9 +118,9 @@ test_that("apply_batch_correction skips cleanly when the design column is missin
 })
 
 
-# --- generateMethodsText: FeatureCounts / default aligner branches -----------
-test_that("generateMethodsText picks the FeatureCounts wording when configured that way", {
-  sections <- generateMethodsText(
+# --- generate_methods_text: FeatureCounts / default aligner branches -----------
+test_that("generate_methods_text picks the FeatureCounts wording when configured that way", {
+  sections <- generate_methods_text(
     param = list(refBuild = "GRCh38", runGO = FALSE, featureLevel = "gene", transcriptTypes = "protein-coding"),
     aligner = "FeatureCounts",
     de_method = "DESeq2",
@@ -132,8 +132,8 @@ test_that("generateMethodsText picks the FeatureCounts wording when configured t
   expect_match(sections$mapping, "Rsubread")
 })
 
-test_that("generateMethodsText falls back to the generic wording for unknown aligners", {
-  sections <- generateMethodsText(
+test_that("generate_methods_text falls back to the generic wording for unknown aligners", {
+  sections <- generate_methods_text(
     param = list(refBuild = "GRCh38", runGO = FALSE),
     aligner = "Unknown",
     de_method = "DESeq2",
@@ -145,26 +145,26 @@ test_that("generateMethodsText falls back to the generic wording for unknown ali
 })
 
 
-# --- detectAligner error path ------------------------------------------------
-test_that("detectAligner reports an unreadable input_dataset.tsv instead of guessing 'Unknown'", {
+# --- detect_aligner error path ------------------------------------------------
+test_that("detect_aligner reports an unreadable input_dataset.tsv instead of guessing 'Unknown'", {
   # Malformed / unreadable tsv: the read error surfaces (the Methods download
   # then fails with it); only a missing file means "Unknown"
-  td <- tempfile("detectAligner_bad_")
+  td <- tempfile("detect_aligner_bad_")
   dir.create(file.path(td, "sub"), recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE))
   # Create an invalid tsv (just binary gibberish)
   writeBin(as.raw(c(0xff, 0x00, 0xff)), file.path(td, "input_dataset.tsv"))
-  expect_error(detectAligner(file.path(td, "sub")))
+  expect_error(detect_aligner(file.path(td, "sub")))
 })
 
 
-# --- getFastpVersion error path ----------------------------------------------
-test_that("getFastpVersion returns NULL when the log exists but contains no version", {
+# --- get_fastp_version error path ----------------------------------------------
+test_that("get_fastp_version returns NULL when the log exists but contains no version", {
   td <- tempfile("fastp_no_version_")
   dir.create(file.path(td, "sub"), recursive = TRUE)
   on.exit(unlink(td, recursive = TRUE))
   writeLines(c("doing stuff", "no version info"), file.path(td, "sample_preprocessing.log"))
-  expect_null(getFastpVersion(file.path(td, "sub")))
+  expect_null(get_fastp_version(file.path(td, "sub")))
 })
 
 
@@ -177,10 +177,10 @@ test_that("prepare_biplot_data manual mode with NULL custom_genes returns empty 
 })
 
 
-# --- generateMethodsText: library-sizes branch (needs a real SE) ------------
-test_that("generateMethodsText computes library-size info when se has a 'counts' assay", {
+# --- generate_methods_text: library-sizes branch (needs a real SE) ------------
+test_that("generate_methods_text computes library-size info when se has a 'counts' assay", {
   fx <- fx_rnaseq_gene()
-  sections <- generateMethodsText(
+  sections <- generate_methods_text(
     param = list(refBuild = "GRCh38", runGO = FALSE),
     aligner = "STAR",
     de_method = "DESeq2",

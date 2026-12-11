@@ -566,15 +566,15 @@ observe({
       se <- eds$backend()
       param <- S4Vectors::metadata(se)$param
       dataDir <- attr(inputDataReactive(), "dataDir") %||% ""
-      aligner <- detectAligner(dataDir)
-      de_method <- detectDEMethod(dataDir, param)
-      citations <- buildCitationsList(aligner, de_method, param$runGO %||% FALSE, param$refBuild)
-      sections <- generateMethodsText(
+      aligner <- detect_aligner(dataDir)
+      de_method <- detect_de_method(dataDir, param)
+      citations <- build_citations_list(aligner, de_method, param$runGO %||% FALSE, param$refBuild)
+      sections <- generate_methods_text(
         param,
         aligner,
         de_method,
-        getFastpVersion(dataDir),
-        getPackageVersions(c("DESeq2", "edgeR", "clusterProfiler")),
+        get_fastp_version(dataDir),
+        get_package_versions(c("DESeq2", "edgeR", "clusterProfiler")),
         se,
         raw_reads_text = library_size_text(eds$samples())
       )

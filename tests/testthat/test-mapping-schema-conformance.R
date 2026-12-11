@@ -139,6 +139,8 @@ test_that("no declared mapping -> uns$exploreDE is absent (canonical files stay 
   testthat::skip_if_not_installed("anndataR")
   p <- make_toy_pieces()
   out <- withr::local_tempfile(fileext = ".h5ad")
+  # DESeq2's own column names, which the dictionary resolves without de_columns
+  de_df <- stats::setNames(p$de_df, c("log2FoldChange", "pvalue", "padj"))
 
   build_explore_h5ad(
     p$counts,
@@ -146,7 +148,7 @@ test_that("no declared mapping -> uns$exploreDE is absent (canonical files stay 
     omics = "rnaseq",
     coldata = p$coldata,
     rowdata = p$rowdata,
-    de = list(treated_vs_control = p$de_df)
+    de = list(treated_vs_control = de_df)
   )
 
   eds <- new_explore_dataset(out)

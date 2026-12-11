@@ -775,7 +775,7 @@ observeEvent(
           stroke = input$dotBorderPCA
         )
       ),
-      diag = list(continuous = wrap("densityDiag", size = 0.3), discrete = "barDiag", na = "naDiag")
+      diag = list(continuous = wrap("densityDiag", linewidth = 0.3), discrete = "barDiag", na = "naDiag")
     ) +
       theme_bw(base_size = input$textSizePCA) +
       theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) +

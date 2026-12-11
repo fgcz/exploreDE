@@ -340,13 +340,13 @@ multi_record_parts <- function(rec, key, main_file = NULL) {
 #' The table of Multi DE records: file, pair of groups, method, and label
 #'
 #' Labels show what tells the records apart: The file only when there are
-#' several files ([multi_file_short_names()]), the pair of groups always (with
+#' several files (`multi_file_short_names()`), the pair of groups always (with
 #' spaces for underscores), the method only when there are several methods,
 #' joined by a middle dot. A label the user gave (`record$label`) is kept as it
 #' is. Labels are made unique.
 #'
 #' @param results Named list of Multi DE records.
-#' @param main_file See [multi_record_parts()].
+#' @param main_file See `multi_record_parts()`.
 #' @return A data frame with one row per record, in order: `key`, `file`,
 #'   `pair`, `method`, and `label`.
 #' @noRd
@@ -392,7 +392,7 @@ multi_record_labels <- function(results, main_file = NULL) {
 #' @param current The records shown now, whose order is kept.
 #' @param files,pairs,methods The chosen values; empty or `NULL` means any.
 #'   `methods` may hold `"(none)"` for records without a method.
-#' @param main_file See [multi_record_parts()].
+#' @param main_file See `multi_record_parts()`.
 #' @return The chosen records of `pool`: Those in `current` first, in its
 #'   order, then the others in the pool's order.
 #' @noRd

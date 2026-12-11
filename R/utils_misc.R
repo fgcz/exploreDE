@@ -34,14 +34,14 @@ values_class <- function(word) paste0("values-word-", gsub(" ", "-", word, fixed
 # A word in the static UI that server-summary.R relabels once the data type is known.
 values_span <- function(word) shiny::span(class = values_class(word), word, .noWS = "outside")
 
-#' dataSummary
+#' data_summary
 #' Summarise counts by mean / SD / SE across grouping variables.
 #' @param data data.frame containing at least `varname` and the `groupnames` columns
 #' @param varname Column to summarise
 #' @param groupnames Character vector of grouping columns
 #' @return data.frame with one row per group combination
 #' @noRd
-dataSummary <- function(data, varname, groupnames) {
+data_summary <- function(data, varname, groupnames) {
   data_sum <- data |>
     dplyr::group_by(dplyr::across(dplyr::all_of(groupnames))) |>
     dplyr::summarise(

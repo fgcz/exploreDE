@@ -115,13 +115,11 @@ output$multiScatterPlotly <- plotly::renderPlotly({
     colour_by = input$multiScatterColourBy %||% "class",
     feature_labels = stats::setNames(label_features(ids, input$fb_label_by_multiScatter), ids),
     point_size = input$multiScatterPointSize %||% 1.5,
-    alpha = input$multiScatterAlpha %||% 0.7
+    alpha = input$multiScatterAlpha %||% 0.7,
+    width = as.numeric(input$multiScatterWidth %||% 750),
+    height = as.numeric(input$multiScatterHeight %||% 600)
   )
-  plotly::config(p, displaylogo = FALSE, modeBarButtonsToRemove = c("select2d", "lasso2d")) |>
-    plotly::layout(
-      width = as.numeric(input$multiScatterWidth %||% 750),
-      height = as.numeric(input$multiScatterHeight %||% 600)
-    )
+  plotly::config(p, displaylogo = FALSE, modeBarButtonsToRemove = c("select2d", "lasso2d"))
 })
 
 # The table shown and downloaded: Features with labels and both contrasts' values.

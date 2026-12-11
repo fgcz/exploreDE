@@ -987,7 +987,8 @@ test_that("a DE table whose columns carry NO textual signal at all still warns l
     setNames(d, c("xq7_metric", "zzflag", "weird_col", "nrPeptides"))
   })
   out <- withr::local_tempfile(fileext = ".h5ad")
-  expect_warning(
+  # NO de_columns, and NO recognisable names: one warning per DE table
+  warnings <- capture_warnings(
     build_explore_h5ad(
       list(intensities = s$intensities),
       out = out,
@@ -996,9 +997,10 @@ test_that("a DE table whose columns carry NO textual signal at all still warns l
       coldata = s$coldata,
       rowdata = s$rowdata,
       de = opaque_de
-    ), # NO de_columns, and NO recognisable names
-    regexp = "could not resolve effect_log2fc and score_fdr"
+    )
   )
+  expect_length(warnings, length(opaque_de))
+  expect_match(warnings, "could not resolve effect_log2fc and score_fdr", all = TRUE)
   eds <- new_explore_dataset(out)
   d <- eds$de(eds$primary_contrast())
   expect_true(all(is.na(d$effect_log2fc)))

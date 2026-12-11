@@ -149,6 +149,7 @@ if (eds$data_type() == "RNASeq" && eds$has_de()) {
       # Output the interactive data table
       dt1 <- DT::datatable(
         data = de_df %>% dplyr::select(all_of(colsToPlotR)),
+        selection = list(target = "row"),
         filter = "top",
         class = "cell-border stripe",
         rownames = FALSE,
@@ -175,7 +176,7 @@ if (eds$data_type() == "RNASeq" && eds$has_de()) {
             fontWeight = "bold"
           )
       }
-      output$degTable <- DT::renderDataTable(dt1, server = TRUE, selection = list(target = "row"))
+      output$degTable <- DT::renderDataTable(dt1, server = TRUE)
       degCurrent(list(de = de_df, calc = de_df[de_df$usedInTest == TRUE, ], design = design))
     },
     ignoreNULL = FALSE
@@ -306,6 +307,7 @@ if (eds$omics_class() == "proteomics") {
       # Output the interactive data table
       dt1 <- DT::datatable(
         data = seqAnnoDEG %>% dplyr::select(all_of(colsToPlot1)),
+        selection = list(target = "row"),
         filter = "top",
         class = "cell-border stripe",
         rownames = FALSE,
@@ -362,7 +364,7 @@ if (eds$omics_class() == "proteomics") {
             color = styleEqual(levels = c("Measured", "Imputed at detection limit"), values = c("black", "darkblue"))
           )
       }
-      output$degTable <- DT::renderDataTable(dt1, server = TRUE, selection = list(target = "row"))
+      output$degTable <- DT::renderDataTable(dt1, server = TRUE)
       degCurrent(list(de = seqAnnoDEG, calc = seqAnnoDEG, design = design))
     }
   )
