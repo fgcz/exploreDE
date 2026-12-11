@@ -64,7 +64,9 @@ return an object inheriting from `ExploreDataset`.
 
 - [`ExploreDataset$n_features()`](#method-ExploreDataset-n_features)
 
-- [`ExploreDataset$feature_display()`](#method-ExploreDataset-feature_display)
+- [`ExploreDataset$feature_labels()`](#method-ExploreDataset-feature_labels)
+
+- [`ExploreDataset$feature_label_modes()`](#method-ExploreDataset-feature_label_modes)
 
 - [`ExploreDataset$assay_names()`](#method-ExploreDataset-assay_names)
 
@@ -119,8 +121,6 @@ return an object inheriting from `ExploreDataset`.
 - [`ExploreDataset$enrichment_filter()`](#method-ExploreDataset-enrichment_filter)
 
 - [`ExploreDataset$sgrna_to_gene()`](#method-ExploreDataset-sgrna_to_gene)
-
-- [`ExploreDataset$proteomics_choices()`](#method-ExploreDataset-proteomics_choices)
 
 - [`ExploreDataset$all_pathways()`](#method-ExploreDataset-all_pathways)
 
@@ -379,19 +379,32 @@ Number of features: the number of rows of `features()`.
 
 ------------------------------------------------------------------------
 
-### `ExploreDataset$feature_display()`
+### `ExploreDataset$feature_labels()`
 
-Display names of features, named by feature ID.
+Label table of the features, derived from `features()`: one row per
+feature, rownames are feature IDs. Columns `kind`, `symbol`,
+`accession`, `protein`, `peptide` and `site` say what is known of a
+feature; `label` (by gene symbol, else accession) and `label_protein`
+(by accession) are what it is called, each unique within the dataset: a
+peptide `GENE SEQUENCE`, a site `GENE S123`, a protein group by its
+leading accession. The app takes every feature label on a plot, in a
+picker, a hover or a download from this table.
 
 #### Usage
 
-    ExploreDataset$feature_display(ids = NULL)
+    ExploreDataset$feature_labels()
 
-#### Arguments
+------------------------------------------------------------------------
 
-- `ids`:
+### `ExploreDataset$feature_label_modes()`
 
-  Feature IDs to look up; `NULL` (default) returns all features.
+Label modes the dataset offers, the default first: any of `gene_name`
+(by gene symbol), `protein_Id` (by accession) and `feature_id`, named as
+the app's "Label features by" choice shows them.
+
+#### Usage
+
+    ExploreDataset$feature_label_modes()
 
 ------------------------------------------------------------------------
 
@@ -816,23 +829,6 @@ datasets); `NULL` otherwise.
 #### Usage
 
     ExploreDataset$sgrna_to_gene()
-
-------------------------------------------------------------------------
-
-### `ExploreDataset$proteomics_choices()`
-
-Choices and lookup for the proteomics feature picker,
-`list(choices, lookup)`; `NULL` when the dataset has none.
-
-#### Usage
-
-    ExploreDataset$proteomics_choices(kind = c("gene", "protein"))
-
-#### Arguments
-
-- `kind`:
-
-  `"gene"` (default) or `"protein"`.
 
 ------------------------------------------------------------------------
 

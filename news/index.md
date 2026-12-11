@@ -30,6 +30,71 @@
   3.10.0. Witold Wolski is the maintainer.
 - The vignette installs exploreDE from Bioconductor
   (`BiocManager::install("exploreDE")`).
+- Features are called the same on every tab, by one rule per kind of
+  feature (proteomics at protein, peptide and site level, metabolomics):
+  - Every plot, picker, hover and download takes a feature’s name from
+    one table per dataset, the new `ExploreDataset$feature_labels()`.
+    Tabs built their own: Heatmaps and the volcano inverted the
+    gene-symbol search lists, the boxplots read the selected contrast’s
+    table, and DE QC and Count QC each had their own fallback.
+  - A protein is its gene symbol, without one its accession
+    (`sp|O75533|SF3B1_HUMAN` reads `O75533`). A protein group is its
+    leading accession and the number of further members, `Q86WB0 +1`,
+    and so by gene symbol too, `MYH9 +2`. A peptide is
+    `GART TVAPMPPAQDHK`: long sequences keep both ends
+    (`FVSSSSSGGYGG...AGNEK`) and a modification written as a mass is a
+    star (`EGLVVQM*EAR`). A phosphosite is `MAPK3 Y204`, several sites
+    of one feature `MAPK3 T202/Y204`, and `P27361_Y204` without a
+    symbol. Metabolites take their name. Contaminants and decoys keep
+    their marked ids (`Y-FGCZCont00090`, `rev_A4UGR9_Y535`). Genes,
+    transcripts and guides are named by their ids, as before.
+  - Labels are unique. Features that would share one are told apart by
+    the accession: `glnA (A0QND6)`, `TMPO S177 (P42166)`,
+    `TAOK3 (Q9H2K8 +1)`. In workunit 355373, 47 proteins shared their
+    gene symbol with another (three `glnA`), and heatmap rows, volcano
+    labels and the picker could not tell them apart.
+  - “Label features by” (Gene Symbol, Protein ID, Feature ID) is one
+    setting for the whole app: Changing it on one tab changes it on all,
+    and a saved session restores it. Boxplots and the Multi DE boxplot
+    have it too. Their facets showed “symbol, id” only once a contrast
+    was selected, the id otherwise, and did not follow the setting; a
+    phosphosite’s id can run to thousands of characters.
+  - Pickers list features by label and find them by any of their names:
+    label, feature id, gene symbol, accession, protein id or peptide
+    sequence. Text boxes take the same names, also a list of labels, and
+    a gene symbol or protein id still adds all its peptides or sites;
+    patterns match them too. “Search by: Feature” (was “Feature ID”)
+    therefore finds a feature by its gene symbol, as the labels show it;
+    “Gene Symbol” and “Protein ID” list whole genes and proteins as
+    before.
+  - “Search by” opens on Gene Symbol wherever the features have gene
+    symbols (proteomics at every level, transcripts), else on Feature
+    (genes, Count QC, CRISPR, metabolomics). It opened on Feature. Its
+    Gene Symbol and Protein ID lists are built from the label table, so
+    the Multi DE tabs list the symbols of every dataset compared;
+    `ExploreDataset$proteomics_choices()` is gone.
+  - The feature bucket shows its features in the app-wide label mode,
+    with the id as tooltip. Changing the mode relabels every tab’s
+    bucket in place, keeping each tab’s order and exclusions.
+  - Hovering a volcano point shows the label, the feature id and the
+    gene, protein, peptide and site. Tables and downloads have a `label`
+    column next to the feature id, and `gene_symbol`, `protein`,
+    `peptide` and `site` where the table lacks them: the DE table, the
+    volcano tables, the heatmap, ratio heatmap, boxplot and
+    feature-value downloads, the ordination loadings, and the Multi DE
+    table, boxplot and tile downloads. The heatmap downloads had the
+    feature id only.
+  - Multi DE names the features of linked datasets too, and keeps labels
+    unique across the datasets compared: A record carries its dataset’s
+    label table. The tile plot and the Multi DE boxplot looked features
+    up in the loaded dataset only. The Multi DE table lists the features
+    of every contrast; it listed those of the first.
+  - A prolfquapp ≥ 2.10 result without contrasts keeps its gene symbols
+    and protein ids (read from `rowData$annotation`). Its features were
+    named by row name only.
+  - `ExploreDataset$feature_display()` is gone (nothing used it);
+    `features()$display_name` stays, and `feature_labels()` has the
+    unique labels.
 - Multi DE takes several `.h5ad` files on gStore, as it takes SUSHI
   result directories:
   - `?data=` can name several datasets, as repeated parameters
@@ -161,6 +226,27 @@
   - prolfquapp ≥ 2.11 `AnnData.h5ad` files open (their `varm` entries
     are data frames). exploreDE stopped on them with “varm matrix has N
     columns but varm_columns names 0”.
+- Multi DE tells apart SUSHI runs of the same name (SUSHI adds the time
+  a run started): Data Selection shows chips for the parameters that
+  differ between them, read from each run’s `parameters.tsv`. Samples
+  are shown by what their names share in that run (`thal`, `cere`,
+  `cortex`, `hippo` for p42020’s runs), other parameters by their value
+  (`long_noncoding`, `protein_coding+long_noncoding`); hovering a chip
+  names the parameter. The chips follow the contrast’s name in every
+  Multi DE plot and table, and the Selected Datasets table has a Run
+  column. Runs of the same contrast were named “… 2wks”, “… 2wks 1”, “…
+  2wks 2”.
+- Multi DE datasets take a tag beside their name, e.g. the dataset’s
+  comment in SUSHI (which the app cannot read): It follows the name
+  everywhere, in place of the run’s chips, and saved sessions keep it.
+- The Selected Datasets table shows renamed datasets: After “Update
+  Names” it kept the old names until the page was resized. It scrolls
+  sideways instead of running past its box.
+- Multi DE no longer stops the app when a contrast chosen has no
+  enriched pathways (nothing significant, so its ORA table is empty):
+  The pathway bubble plot added a column to that empty table. Loading
+  two SUSHI EdgeR results of p42020, one without significant genes,
+  ended the session.
 - New Multi DE tab Contrast Scatter: One contrast’s log2 ratios against
   another’s, one point per feature (for SAINTexpress, log2_EFCs and
   BFDR), coloured by significance class (both, one, or neither contrast
@@ -171,7 +257,14 @@
   seen with that bait) hollow at 0 on its axis; otherwise they are left
   out and counted. An Interactive tab beside the static plot names each
   feature on hover, with both contrasts’ log2 ratios and FDRs (“not
-  reported” for a contrast without it).
+  reported” for a contrast without it). Its colours are settable: the
+  four class colours, and the Lower FDR palette, from the least
+  significant to the most or reversed. Click and drag over the static
+  plot to label the features under the box and list them below the plot;
+  “Keep brushed labels” adds them to the features to label, “Clear
+  labels” removes all. “Number of max overlapping labels” (10) leaves
+  out labels overlapping more, as on the volcano, and the download draws
+  the labels the screen drew, at the screen’s size.
 - Multi DE, DE Tile Plots and Upset/Venn with SAINTexpress next to
   methods that have p-values (e.g. limma or lm): Tile Plots default to
   FDR, so every contrast is judged alike. “Raw” judges a contrast

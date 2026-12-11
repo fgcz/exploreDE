@@ -95,7 +95,8 @@ subclasses return an object inheriting from <code>ExploreDataset</code>.</p>
 <li><p><a href="#method-ExploreDataset-features"><code>ExploreDataset$features()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-feature_ids"><code>ExploreDataset$feature_ids()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-n_features"><code>ExploreDataset$n_features()</code></a></p></li>
-<li><p><a href="#method-ExploreDataset-feature_display"><code>ExploreDataset$feature_display()</code></a></p></li>
+<li><p><a href="#method-ExploreDataset-feature_labels"><code>ExploreDataset$feature_labels()</code></a></p></li>
+<li><p><a href="#method-ExploreDataset-feature_label_modes"><code>ExploreDataset$feature_label_modes()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-assay_names"><code>ExploreDataset$assay_names()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-has_assay"><code>ExploreDataset$has_assay()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-assay"><code>ExploreDataset$assay()</code></a></p></li>
@@ -123,7 +124,6 @@ subclasses return an object inheriting from <code>ExploreDataset</code>.</p>
 <li><p><a href="#method-ExploreDataset-enrichment_table"><code>ExploreDataset$enrichment_table()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-enrichment_filter"><code>ExploreDataset$enrichment_filter()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-sgrna_to_gene"><code>ExploreDataset$sgrna_to_gene()</code></a></p></li>
-<li><p><a href="#method-ExploreDataset-proteomics_choices"><code>ExploreDataset$proteomics_choices()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-all_pathways"><code>ExploreDataset$all_pathways()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-source"><code>ExploreDataset$source()</code></a></p></li>
 <li><p><a href="#method-ExploreDataset-format"><code>ExploreDataset$format()</code></a></p></li>
@@ -351,18 +351,26 @@ Implemented by subclasses.</p><div class="section">
 
 </div>
 
-<p></p><hr><a id="method-ExploreDataset-feature_display"></a><div class="section">
-<h3 id="exploredataset-feature-display-"><code>ExploreDataset$feature_display()</code><a class="anchor" aria-label="anchor" href="#exploredataset-feature-display-"></a></h3>
-<p>Display names of features, named by feature ID.</p><div class="section">
+<p></p><hr><a id="method-ExploreDataset-feature_labels"></a><div class="section">
+<h3 id="exploredataset-feature-labels-"><code>ExploreDataset$feature_labels()</code><a class="anchor" aria-label="anchor" href="#exploredataset-feature-labels-"></a></h3>
+<p>Label table of the features, derived from <code>features()</code>: one row per feature, rownames are
+feature IDs. Columns <code>kind</code>, <code>symbol</code>, <code>accession</code>, <code>protein</code>, <code>peptide</code> and <code>site</code> say what is known of a
+feature; <code>label</code> (by gene symbol, else accession) and <code>label_protein</code> (by accession) are what it is
+called, each unique within the dataset: a peptide <code>GENE SEQUENCE</code>, a site <code>GENE S123</code>, a protein group
+by its leading accession. The app takes every feature label on a plot, in a picker, a hover or a
+download from this table.</p><div class="section">
 <h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">feature_display</span><span class="op">(</span>ids <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>ids</code></dt>
-<dd><p>Feature IDs to look up; <code>NULL</code> (default) returns all features.</p></dd>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">feature_labels</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
 
+</div>
 
-</dl><p></p></div>
+<p></p><hr><a id="method-ExploreDataset-feature_label_modes"></a><div class="section">
+<h3 id="exploredataset-feature-label-modes-"><code>ExploreDataset$feature_label_modes()</code><a class="anchor" aria-label="anchor" href="#exploredataset-feature-label-modes-"></a></h3>
+<p>Label modes the dataset offers, the default first: any of <code>gene_name</code> (by gene symbol),
+<code>protein_Id</code> (by accession) and <code>feature_id</code>, named as the app's "Label features by" choice shows them.</p><div class="section">
+<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">feature_label_modes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 </div>
@@ -370,7 +378,7 @@ Implemented by subclasses.</p><div class="section">
 <p></p><hr><a id="method-ExploreDataset-assay_names"></a><div class="section">
 <h3 id="exploredataset-assay-names-"><code>ExploreDataset$assay_names()</code><a class="anchor" aria-label="anchor" href="#exploredataset-assay-names-"></a></h3>
 <p>Canonical names of the assays this dataset provides. Implemented by subclasses.</p><div class="section">
-<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
+<h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">assay_names</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -379,10 +387,10 @@ Implemented by subclasses.</p><div class="section">
 <p></p><hr><a id="method-ExploreDataset-has_assay"></a><div class="section">
 <h3 id="exploredataset-has-assay-"><code>ExploreDataset$has_assay()</code><a class="anchor" aria-label="anchor" href="#exploredataset-has-assay-"></a></h3>
 <p><code>TRUE</code> when <code>name</code> is one of <code>assay_names()</code>.</p><div class="section">
-<h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
+<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">has_assay</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>Canonical assay name.</p></dd>
 
@@ -395,10 +403,10 @@ Implemented by subclasses.</p><div class="section">
 <p></p><hr><a id="method-ExploreDataset-assay"></a><div class="section">
 <h3 id="exploredataset-assay-"><code>ExploreDataset$assay()</code><a class="anchor" aria-label="anchor" href="#exploredataset-assay-"></a></h3>
 <p>One assay as a features x samples matrix, optionally subset. Implemented by subclasses.</p><div class="section">
-<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
+<h4 id="usage-26">Usage<a class="anchor" aria-label="anchor" href="#usage-26"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">assay</span><span class="op">(</span><span class="va">name</span>, features <span class="op">=</span> <span class="cn">NULL</span>, samples <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>Canonical assay name, one of <code>assay_names()</code>.</p></dd>
 
@@ -417,10 +425,10 @@ Implemented by subclasses.</p><div class="section">
 <p></p><hr><a id="method-ExploreDataset-assay_label"></a><div class="section">
 <h3 id="exploredataset-assay-label-"><code>ExploreDataset$assay_label()</code><a class="anchor" aria-label="anchor" href="#exploredataset-assay-label-"></a></h3>
 <p>Human-readable label for an assay, from the config; <code>name</code> itself when no label is registered.</p><div class="section">
-<h4 id="usage-26">Usage<a class="anchor" aria-label="anchor" href="#usage-26"></a></h4>
+<h4 id="usage-27">Usage<a class="anchor" aria-label="anchor" href="#usage-27"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">assay_label</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>Canonical assay name.</p></dd>
 
@@ -434,10 +442,10 @@ Implemented by subclasses.</p><div class="section">
 <h3 id="exploredataset-assay-is-log-"><code>ExploreDataset$assay_is_log2()</code><a class="anchor" aria-label="anchor" href="#exploredataset-assay-is-log-"></a></h3>
 <p><code>TRUE</code> when an assay is on the log2 scale (log2 counts, VST, transformed intensities),
 from the config. Errors on an assay the dataset does not have.</p><div class="section">
-<h4 id="usage-27">Usage<a class="anchor" aria-label="anchor" href="#usage-27"></a></h4>
+<h4 id="usage-28">Usage<a class="anchor" aria-label="anchor" href="#usage-28"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">assay_is_log2</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>Canonical assay name, one of <code>assay_names()</code>.</p></dd>
 
@@ -450,7 +458,7 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-raw_assay_name"></a><div class="section">
 <h3 id="exploredataset-raw-assay-name-"><code>ExploreDataset$raw_assay_name()</code><a class="anchor" aria-label="anchor" href="#exploredataset-raw-assay-name-"></a></h3>
 <p>Canonical name of the raw assay, from the config.</p><div class="section">
-<h4 id="usage-28">Usage<a class="anchor" aria-label="anchor" href="#usage-28"></a></h4>
+<h4 id="usage-29">Usage<a class="anchor" aria-label="anchor" href="#usage-29"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">raw_assay_name</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -459,7 +467,7 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-primary_assay_name"></a><div class="section">
 <h3 id="exploredataset-primary-assay-name-"><code>ExploreDataset$primary_assay_name()</code><a class="anchor" aria-label="anchor" href="#exploredataset-primary-assay-name-"></a></h3>
 <p>Canonical name of the primary assay, from the config.</p><div class="section">
-<h4 id="usage-29">Usage<a class="anchor" aria-label="anchor" href="#usage-29"></a></h4>
+<h4 id="usage-30">Usage<a class="anchor" aria-label="anchor" href="#usage-30"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">primary_assay_name</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -468,10 +476,10 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-raw_assay"></a><div class="section">
 <h3 id="exploredataset-raw-assay-"><code>ExploreDataset$raw_assay()</code><a class="anchor" aria-label="anchor" href="#exploredataset-raw-assay-"></a></h3>
 <p>The raw assay: shortcut for <code>assay(raw_assay_name(), ...)</code>.</p><div class="section">
-<h4 id="usage-30">Usage<a class="anchor" aria-label="anchor" href="#usage-30"></a></h4>
+<h4 id="usage-31">Usage<a class="anchor" aria-label="anchor" href="#usage-31"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">raw_assay</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>...</code></dt>
 <dd><p>Passed to <code>assay()</code>: <code>features</code>, <code>samples</code>.</p></dd>
 
@@ -484,10 +492,10 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-primary_assay"></a><div class="section">
 <h3 id="exploredataset-primary-assay-"><code>ExploreDataset$primary_assay()</code><a class="anchor" aria-label="anchor" href="#exploredataset-primary-assay-"></a></h3>
 <p>The primary assay: shortcut for <code>assay(primary_assay_name(), ...)</code>.</p><div class="section">
-<h4 id="usage-31">Usage<a class="anchor" aria-label="anchor" href="#usage-31"></a></h4>
+<h4 id="usage-32">Usage<a class="anchor" aria-label="anchor" href="#usage-32"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">primary_assay</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>...</code></dt>
 <dd><p>Passed to <code>assay()</code>: <code>features</code>, <code>samples</code>.</p></dd>
 
@@ -500,7 +508,7 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-contrasts"></a><div class="section">
 <h3 id="exploredataset-contrasts-"><code>ExploreDataset$contrasts()</code><a class="anchor" aria-label="anchor" href="#exploredataset-contrasts-"></a></h3>
 <p>Names of the DE contrasts, from the config; empty when the dataset has no DE results.</p><div class="section">
-<h4 id="usage-32">Usage<a class="anchor" aria-label="anchor" href="#usage-32"></a></h4>
+<h4 id="usage-33">Usage<a class="anchor" aria-label="anchor" href="#usage-33"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">contrasts</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -509,7 +517,7 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-primary_contrast"></a><div class="section">
 <h3 id="exploredataset-primary-contrast-"><code>ExploreDataset$primary_contrast()</code><a class="anchor" aria-label="anchor" href="#exploredataset-primary-contrast-"></a></h3>
 <p>Name of the primary contrast, from the config; <code>NA</code> when there are no contrasts.</p><div class="section">
-<h4 id="usage-33">Usage<a class="anchor" aria-label="anchor" href="#usage-33"></a></h4>
+<h4 id="usage-34">Usage<a class="anchor" aria-label="anchor" href="#usage-34"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">primary_contrast</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -518,10 +526,10 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-de"></a><div class="section">
 <h3 id="exploredataset-de-"><code>ExploreDataset$de()</code><a class="anchor" aria-label="anchor" href="#exploredataset-de-"></a></h3>
 <p>DE result table for one contrast, as a data.frame. Implemented by subclasses.</p><div class="section">
-<h4 id="usage-34">Usage<a class="anchor" aria-label="anchor" href="#usage-34"></a></h4>
+<h4 id="usage-35">Usage<a class="anchor" aria-label="anchor" href="#usage-35"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">de</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -534,7 +542,7 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <p></p><hr><a id="method-ExploreDataset-de_all"></a><div class="section">
 <h3 id="exploredataset-de-all-"><code>ExploreDataset$de_all()</code><a class="anchor" aria-label="anchor" href="#exploredataset-de-all-"></a></h3>
 <p>DE result tables of all contrasts, as a list named by contrast.</p><div class="section">
-<h4 id="usage-35">Usage<a class="anchor" aria-label="anchor" href="#usage-35"></a></h4>
+<h4 id="usage-36">Usage<a class="anchor" aria-label="anchor" href="#usage-36"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">de_all</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -544,10 +552,10 @@ from the config. Errors on an assay the dataset does not have.</p><div class="se
 <h3 id="exploredataset-contrast-meta-"><code>ExploreDataset$contrast_meta()</code><a class="anchor" aria-label="anchor" href="#exploredataset-contrast-meta-"></a></h3>
 <p>Metadata list of one contrast from the config: test and reference group, factor, method,
 thresholds. Errors on an unknown contrast.</p><div class="section">
-<h4 id="usage-36">Usage<a class="anchor" aria-label="anchor" href="#usage-36"></a></h4>
+<h4 id="usage-37">Usage<a class="anchor" aria-label="anchor" href="#usage-37"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">contrast_meta</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -560,10 +568,10 @@ thresholds. Errors on an unknown contrast.</p><div class="section">
 <p></p><hr><a id="method-ExploreDataset-contrast_label"></a><div class="section">
 <h3 id="exploredataset-contrast-label-"><code>ExploreDataset$contrast_label()</code><a class="anchor" aria-label="anchor" href="#exploredataset-contrast-label-"></a></h3>
 <p>Display label of a contrast: currently the contrast name itself. Errors on an unknown contrast.</p><div class="section">
-<h4 id="usage-37">Usage<a class="anchor" aria-label="anchor" href="#usage-37"></a></h4>
+<h4 id="usage-38">Usage<a class="anchor" aria-label="anchor" href="#usage-38"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">contrast_label</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
+<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -578,10 +586,10 @@ thresholds. Errors on an unknown contrast.</p><div class="section">
 <p>Name of a contrast as shown where one is chosen: <code>"&lt;test&gt; vs &lt;reference&gt; (&lt;method&gt;)"</code> when
 the contrast name is not <code>&lt;test&gt;_vs_&lt;reference&gt;</code> and its method is known, unless another contrast would
 read the same; otherwise the contrast name. Errors on an unknown contrast.</p><div class="section">
-<h4 id="usage-38">Usage<a class="anchor" aria-label="anchor" href="#usage-38"></a></h4>
+<h4 id="usage-39">Usage<a class="anchor" aria-label="anchor" href="#usage-39"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">contrast_display</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
+<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -595,7 +603,7 @@ read the same; otherwise the contrast name. Errors on an unknown contrast.</p><d
 <h3 id="exploredataset-de-display-extras-"><code>ExploreDataset$de_display_extras()</code><a class="anchor" aria-label="anchor" href="#exploredataset-de-display-extras-"></a></h3>
 <p>Names of extra DE columns shown for display only (e.g. <code>SaintScore</code>), from the config;
 empty by default.</p><div class="section">
-<h4 id="usage-39">Usage<a class="anchor" aria-label="anchor" href="#usage-39"></a></h4>
+<h4 id="usage-40">Usage<a class="anchor" aria-label="anchor" href="#usage-40"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">de_display_extras</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -605,10 +613,10 @@ empty by default.</p><div class="section">
 <h3 id="exploredataset-has-imputed-"><code>ExploreDataset$has_imputed()</code><a class="anchor" aria-label="anchor" href="#exploredataset-has-imputed-"></a></h3>
 <p><code>TRUE</code> when a contrast's DE table has imputed estimates: <code>estimate_type</code> other than
 <code>"observed"</code> (prolfqua &gt;= 2.11), or an imputed <code>modelName</code> (older prolfqua).</p><div class="section">
-<h4 id="usage-40">Usage<a class="anchor" aria-label="anchor" href="#usage-40"></a></h4>
+<h4 id="usage-41">Usage<a class="anchor" aria-label="anchor" href="#usage-41"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">has_imputed</span><span class="op">(</span>contrast <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
+<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, or <code>NULL</code> for any contrast.</p></dd>
 
@@ -624,10 +632,10 @@ empty by default.</p><div class="section">
 stores (supplied to <code><a href="build_explore_h5ad.html">build_explore_h5ad()</a></code>, or recorded by prolfquapp &gt;= 2.13), else computed with
 prolfqua 1.8's rule on the <code>intensities</code> assay over the contrast's factor (cached per factor). <code>NA</code>
 when the contrast has no imputed estimates or it cannot be computed.</p><div class="section">
-<h4 id="usage-41">Usage<a class="anchor" aria-label="anchor" href="#usage-41"></a></h4>
+<h4 id="usage-42">Usage<a class="anchor" aria-label="anchor" href="#usage-42"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">detection_limit</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
+<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -641,10 +649,10 @@ when the contrast has no imputed estimates or it cannot be computed.</p><div cla
 <h3 id="exploredataset-detection-limit-source-"><code>ExploreDataset$detection_limit_source()</code><a class="anchor" aria-label="anchor" href="#exploredataset-detection-limit-source-"></a></h3>
 <p>Where <code>detection_limit()</code> came from: <code>"supplied"</code> (given to <code><a href="build_explore_h5ad.html">build_explore_h5ad()</a></code>, or
 recorded by prolfquapp &gt;= 2.13), <code>"computed (prolfqua 1.8 rule)"</code>, or <code>NA</code> when there is none.</p><div class="section">
-<h4 id="usage-42">Usage<a class="anchor" aria-label="anchor" href="#usage-42"></a></h4>
+<h4 id="usage-43">Usage<a class="anchor" aria-label="anchor" href="#usage-43"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">detection_limit_source</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
+<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -658,7 +666,7 @@ recorded by prolfquapp &gt;= 2.13), <code>"computed (prolfqua 1.8 rule)"</code>,
 <h3 id="exploredataset-has-pvalue-"><code>ExploreDataset$has_pvalue()</code><a class="anchor" aria-label="anchor" href="#exploredataset-has-pvalue-"></a></h3>
 <p><code>TRUE</code> when the DE table of at least one contrast has a non-missing raw <code>pValue</code>;
 <code>FALSE</code> for FDR-only producers such as SAINTexpress.</p><div class="section">
-<h4 id="usage-43">Usage<a class="anchor" aria-label="anchor" href="#usage-43"></a></h4>
+<h4 id="usage-44">Usage<a class="anchor" aria-label="anchor" href="#usage-44"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">has_pvalue</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -667,7 +675,7 @@ recorded by prolfquapp &gt;= 2.13), <code>"computed (prolfqua 1.8 rule)"</code>,
 <p></p><hr><a id="method-ExploreDataset-enrichment_kinds"></a><div class="section">
 <h3 id="exploredataset-enrichment-kinds-"><code>ExploreDataset$enrichment_kinds()</code><a class="anchor" aria-label="anchor" href="#exploredataset-enrichment-kinds-"></a></h3>
 <p>Enrichment kinds available, from the config: any of <code>"ora"</code> and <code>"gsea"</code>.</p><div class="section">
-<h4 id="usage-44">Usage<a class="anchor" aria-label="anchor" href="#usage-44"></a></h4>
+<h4 id="usage-45">Usage<a class="anchor" aria-label="anchor" href="#usage-45"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">enrichment_kinds</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -677,10 +685,10 @@ recorded by prolfquapp &gt;= 2.13), <code>"computed (prolfqua 1.8 rule)"</code>,
 <h3 id="exploredataset-enrichment-"><code>ExploreDataset$enrichment()</code><a class="anchor" aria-label="anchor" href="#exploredataset-enrichment-"></a></h3>
 <p>Enrichment results of one contrast and kind, as a flat named list of clusterProfiler results.
 Implemented by subclasses.</p><div class="section">
-<h4 id="usage-45">Usage<a class="anchor" aria-label="anchor" href="#usage-45"></a></h4>
+<h4 id="usage-46">Usage<a class="anchor" aria-label="anchor" href="#usage-46"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">enrichment</span><span class="op">(</span><span class="va">contrast</span>, <span class="va">kind</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
+<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -697,10 +705,10 @@ Implemented by subclasses.</p><div class="section">
 <h3 id="exploredataset-enrichment-input-"><code>ExploreDataset$enrichment_input()</code><a class="anchor" aria-label="anchor" href="#exploredataset-enrichment-input-"></a></h3>
 <p>Inputs for enrichment of one contrast: <code>list(seq_anno, ranked_l2fc, selections)</code>.
 Implemented by subclasses.</p><div class="section">
-<h4 id="usage-46">Usage<a class="anchor" aria-label="anchor" href="#usage-46"></a></h4>
+<h4 id="usage-47">Usage<a class="anchor" aria-label="anchor" href="#usage-47"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">enrichment_input</span><span class="op">(</span><span class="va">contrast</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
+<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -714,10 +722,10 @@ Implemented by subclasses.</p><div class="section">
 <h3 id="exploredataset-enrichment-table-"><code>ExploreDataset$enrichment_table()</code><a class="anchor" aria-label="anchor" href="#exploredataset-enrichment-table-"></a></h3>
 <p>Enrichment results of one contrast and kind as one tidy data.frame, derived from
 <code>enrichment()</code>; an empty data.frame when there are none.</p><div class="section">
-<h4 id="usage-47">Usage<a class="anchor" aria-label="anchor" href="#usage-47"></a></h4>
+<h4 id="usage-48">Usage<a class="anchor" aria-label="anchor" href="#usage-48"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">enrichment_table</span><span class="op">(</span><span class="va">contrast</span>, <span class="va">kind</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
+<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>contrast</code></dt>
 <dd><p>Contrast name, one of <code><a href="https://rdrr.io/r/stats/contrasts.html" class="external-link">contrasts()</a></code>.</p></dd>
 
@@ -734,7 +742,7 @@ Implemented by subclasses.</p><div class="section">
 <h3 id="exploredataset-enrichment-filter-"><code>ExploreDataset$enrichment_filter()</code><a class="anchor" aria-label="anchor" href="#exploredataset-enrichment-filter-"></a></h3>
 <p>The <code>p.adjust</code> cut-off applied to the stored enrichment tables, from the config;
 <code>NA</code> when none was applied.</p><div class="section">
-<h4 id="usage-48">Usage<a class="anchor" aria-label="anchor" href="#usage-48"></a></h4>
+<h4 id="usage-49">Usage<a class="anchor" aria-label="anchor" href="#usage-49"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">enrichment_filter</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -743,25 +751,8 @@ Implemented by subclasses.</p><div class="section">
 <p></p><hr><a id="method-ExploreDataset-sgrna_to_gene"></a><div class="section">
 <h3 id="exploredataset-sgrna-to-gene-"><code>ExploreDataset$sgrna_to_gene()</code><a class="anchor" aria-label="anchor" href="#exploredataset-sgrna-to-gene-"></a></h3>
 <p>Named character vector mapping sgRNA IDs to gene names (CRISPR datasets); <code>NULL</code> otherwise.</p><div class="section">
-<h4 id="usage-49">Usage<a class="anchor" aria-label="anchor" href="#usage-49"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">sgrna_to_gene</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-ExploreDataset-proteomics_choices"></a><div class="section">
-<h3 id="exploredataset-proteomics-choices-"><code>ExploreDataset$proteomics_choices()</code><a class="anchor" aria-label="anchor" href="#exploredataset-proteomics-choices-"></a></h3>
-<p>Choices and lookup for the proteomics feature picker, <code>list(choices, lookup)</code>; <code>NULL</code> when the
-dataset has none.</p><div class="section">
 <h4 id="usage-50">Usage<a class="anchor" aria-label="anchor" href="#usage-50"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">proteomics_choices</span><span class="op">(</span>kind <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gene"</span>, <span class="st">"protein"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>kind</code></dt>
-<dd><p><code>"gene"</code> (default) or <code>"protein"</code>.</p></dd>
-
-
-</dl><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">sgrna_to_gene</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 </div>
@@ -792,7 +783,7 @@ line per element. <code><a href="https://rdrr.io/r/base/print.html" class="exter
 <h4 id="usage-53">Usage<a class="anchor" aria-label="anchor" href="#usage-53"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">format</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-21">Arguments<a class="anchor" aria-label="anchor" href="#arguments-21"></a></h4>
+<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>...</code></dt>
 <dd><p>Ignored.</p></dd>
 
@@ -808,7 +799,7 @@ line per element. <code><a href="https://rdrr.io/r/base/print.html" class="exter
 <h4 id="usage-54">Usage<a class="anchor" aria-label="anchor" href="#usage-54"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ExploreDataset</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-22">Arguments<a class="anchor" aria-label="anchor" href="#arguments-22"></a></h4>
+<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 
