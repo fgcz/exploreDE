@@ -1,7 +1,7 @@
 Package: exploreDE
 Type: Package
 Title: Interactive Exploration of Differential Expression Results
-Version: 0.99.0
+Version: 0.99.1
 Authors@R: c(
   person("Peter", "Leary", email = "peter.leary@uzh.ch", role = "aut",
          comment = c(ORCID = "0000-0003-1430-6185")),

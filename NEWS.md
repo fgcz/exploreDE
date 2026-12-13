@@ -1,4 +1,4 @@
-# exploreDE 0.99.0
+# exploreDE 0.99.1
 
 - Bioconductor review (#271):
   - README and vignette install the optional packages with `BiocManager::install("exploreDE", dependencies = TRUE)`.
@@ -7,8 +7,6 @@
   - No deprecation warnings when the app draws its plots: the Boxplots bar chart with dots used `aes_string()`, and the mean bars of both boxplot tabs and the density lines of the Ordination paired plot used `size` for line width (ggplot2), and the Volcano Plots and Contrast Scatter tabs set the widget size in `layout()` (plotly). The DE table no longer warns that DT ignores its row-selection argument.
   - No other warnings either: The Multi DE bubble plot colours each pathway label by its contrast as ggtext markdown (plain labels without ggtext), instead of a colour vector that ggplot2 does not support. The volcano and MA plots label only the labelled features, and draw the fold-change threshold lines only when they lie within the axis.
   - `se_from_h5ad()` has a runnable example; biocViews include Metabolomics.
-- Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.
-- The vignette installs exploreDE from Bioconductor (`BiocManager::install("exploreDE")`).
 - Features are called the same on every tab, by one rule per kind of feature (proteomics at protein, peptide and site level, metabolomics):
   - Every plot, picker, hover and download takes a feature's name from one table per dataset, the new `ExploreDataset$feature_labels()`. Tabs built their own: Heatmaps and the volcano inverted the gene-symbol search lists, the boxplots read the selected contrast's table, and DE QC and Count QC each had their own fallback.
   - A protein is its gene symbol, without one its accession (`sp|O75533|SF3B1_HUMAN` reads `O75533`). A protein group is its leading accession and the number of further members, `Q86WB0 +1`, and so by gene symbol too, `MYH9 +2`. A peptide is `GART TVAPMPPAQDHK`: long sequences keep both ends (`FVSSSSSGGYGG...AGNEK`) and a modification written as a mass is a star (`EGLVVQM*EAR`). A phosphosite is `MAPK3 Y204`, several sites of one feature `MAPK3 T202/Y204`, and `P27361_Y204` without a symbol. Metabolites take their name. Contaminants and decoys keep their marked ids (`Y-FGCZCont00090`, `rev_A4UGR9_Y535`). Genes, transcripts and guides are named by their ids, as before.
@@ -70,9 +68,14 @@
   - When a DE table is the rowData itself (SUSHI), its statistic columns (`log2Ratio`, `pValue`, `fdr`, `usedInTest`) are kept in the DE table only, not copied into `var`.
   - New `compression` argument; `build_explore_h5ad()` writes gzip-compressed datasets by default (a SUSHI DESeq2 result: 25.6 MB instead of 34.4 MB without the mirror, 51.4 MB with it).
 - Metabolomics results open as their own data type: an `.h5ad` with `uns["omics_type"] = "metabolomics"` and `feature_id_kind = "feature"` (one row per feature from the processing software, e.g. Compound Discoverer, annotated or not) loads as data type "metabolomics", with its intensities read as proteomics intensities are (log2 scale, missing values kept), and `build_explore_h5ad(omics = "metabolomics")` writes one, taking the feature names from a `Name` column (Compound Discoverer). Proteomics-only options (peptide filters, imputed features, gene and protein search, prolfqua citations) are not offered; Multi DE lists the contrasts as metabolomics and does not mix them with proteomics files; ?data= links to metabolomics files report to their own telemetry app, `exploreDE_metabolomics`. The pathway tabs stay hidden, as GO and KEGG need gene ids. The spec (`inst/spec/exploreDE-h5ad-1.0.md`) has a metabolomics profile; the schema stays `exploreDE/1.0`.
+- A `?data=` link can point at an exploreDE `.h5ad` on gStore (for example one written by `build_explore_h5ad()`), whatever its folder is called. It passes the same project access check as a SUSHI result and is read and checked as an upload is; a file that can't be opened shows a message. An `.h5ad` that is not on gStore falls through to the other routes.
+
+# exploreDE 0.99.0
+
+- Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.
+- The vignette installs exploreDE from Bioconductor (`BiocManager::install("exploreDE")`).
 - The app opens about a second faster: checking whether the KEGG views can be offered no longer loads pathview, which now loads when a KEGG view is first opened.
 - VST is computed once per dataset: switching a tab to VST again, or a second plot on VST, no longer recomputes it (0.3 s on the demo, much longer on large datasets).
-- A `?data=` link can point at an exploreDE `.h5ad` on gStore (for example one written by `build_explore_h5ad()`), whatever its folder is called. It passes the same project access check as a SUSHI result and is read and checked as an upload is; a file that can't be opened shows a message. An `.h5ad` that is not on gStore falls through to the other routes.
 - `exploreDE()` opens a `SummarizedExperiment` or AnnData object as well as a path: `exploreDE(se)`. The object is written to a temporary file that the app opens; a SummarizedExperiment that is not a SUSHI or prolfqua result opens as a Count QC dataset.
 - `?"exploreDE-package"` gives an overview of the package's functions and vignettes. `vignette("exploreDE")` has a section on how exploreDE builds on Bioconductor and how it differs from iSEE, pcaExplorer, ideal, GeneTonic and debrowser; both vignettes use BiocStyle.
 - `inst/examples/README.md` lists the source of each example dataset: the RNA-seq demo is a trimmed SUSHI DESeq2 result, the proteomics example six runs of the public LFQ benchmark PXD028735.
