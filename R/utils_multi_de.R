@@ -169,14 +169,14 @@ multi_run_name <- function(x) {
 
 #' What tells SUSHI runs of the same name apart
 #'
-#' For runs sharing a name ([multi_run_name()]), the parameters that differ
+#' For runs sharing a name (`multi_run_name()`), the parameters that differ
 #' among them, one chip each: The samples by what their names share in that
 #' run (`cere` for `8wksA1cere`, ..., `B21cere`), else their number; other
 #' parameters by their value (`long_noncoding`), or `parameter=value` for a
 #' number, a logical, or an empty value. A run whose name no other run has
 #' gets none.
 #'
-#' @param runs A list of [multi_read_run()] results (`NULL` for a record
+#' @param runs A list of `multi_read_run()` results (`NULL` for a record
 #'   without one).
 #' @return A list, as long as `runs`, of character vectors (the chips, named
 #'   by parameter).
@@ -220,7 +220,7 @@ multi_run_chips <- function(runs) {
 }
 
 #' Chips as HTML
-#' @param chips Named character, from [multi_run_chips()].
+#' @param chips Named character, from `multi_run_chips()`.
 #' @return A list of `<span class="label label-info">` tags, the parameter as
 #'   tooltip; `NULL` for none.
 #' @noRd
@@ -485,7 +485,7 @@ multi_record_parts <- function(rec, key, main_file = NULL) {
 #' several files (`multi_file_short_names()`), the pair of groups always (with
 #' spaces for underscores), the method only when there are several methods,
 #' joined by a middle dot, and, for SUSHI runs of the same name, what differs
-#' between them ([multi_run_chips()]). A name the user gave (`record$label`)
+#' between them (`multi_run_chips()`). A name the user gave (`record$label`)
 #' is kept as it is. The user's tag (`record$tag`) follows the name, and
 #' replaces the run's chips there. Labels are made unique.
 #'
