@@ -1,6 +1,6 @@
 # Changelog
 
-## exploreDE 0.99.0
+## exploreDE 0.99.1
 
 - Bioconductor review
   ([\#271](https://github.com/fgcz/exploreDE/issues/271)):
@@ -25,11 +25,6 @@
     the axis.
   - [`se_from_h5ad()`](https://fgcz.github.io/exploreDE/reference/se_from_h5ad.md)
     has a runnable example; biocViews include Metabolomics.
-- Submitted to Bioconductor. The version restarts at 0.99.0, the number
-  Bioconductor gives a new package; the changes below were developed as
-  3.10.0. Witold Wolski is the maintainer.
-- The vignette installs exploreDE from Bioconductor
-  (`BiocManager::install("exploreDE")`).
 - Features are called the same on every tab, by one rule per kind of
   feature (proteomics at protein, peptide and site level, metabolomics):
   - Every plot, picker, hover and download takes a feature’s name from
@@ -368,12 +363,6 @@
   stay hidden, as GO and KEGG need gene ids. The spec
   (`inst/spec/exploreDE-h5ad-1.0.md`) has a metabolomics profile; the
   schema stays `exploreDE/1.0`.
-- The app opens about a second faster: checking whether the KEGG views
-  can be offered no longer loads pathview, which now loads when a KEGG
-  view is first opened.
-- VST is computed once per dataset: switching a tab to VST again, or a
-  second plot on VST, no longer recomputes it (0.3 s on the demo, much
-  longer on large datasets).
 - A `?data=` link can point at an exploreDE `.h5ad` on gStore (for
   example one written by
   [`build_explore_h5ad()`](https://fgcz.github.io/exploreDE/reference/build_explore_h5ad.md)),
@@ -381,6 +370,20 @@
   as a SUSHI result and is read and checked as an upload is; a file that
   can’t be opened shows a message. An `.h5ad` that is not on gStore
   falls through to the other routes.
+
+## exploreDE 0.99.0
+
+- Submitted to Bioconductor. The version restarts at 0.99.0, the number
+  Bioconductor gives a new package; the changes below were developed as
+  3.10.0. Witold Wolski is the maintainer.
+- The vignette installs exploreDE from Bioconductor
+  (`BiocManager::install("exploreDE")`).
+- The app opens about a second faster: checking whether the KEGG views
+  can be offered no longer loads pathview, which now loads when a KEGG
+  view is first opened.
+- VST is computed once per dataset: switching a tab to VST again, or a
+  second plot on VST, no longer recomputes it (0.3 s on the demo, much
+  longer on large datasets).
 - [`exploreDE()`](https://fgcz.github.io/exploreDE/reference/exploreDE.md)
   opens a `SummarizedExperiment` or AnnData object as well as a path:
   `exploreDE(se)`. The object is written to a temporary file that the

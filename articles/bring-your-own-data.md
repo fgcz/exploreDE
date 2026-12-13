@@ -59,8 +59,6 @@ labels such as `organism`, `ref_build`, and `factors`.
 ``` r
 library(exploreDE)
 library(SummarizedExperiment)
-#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
-#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 out_dir <- tempdir()
 ```
 
@@ -429,7 +427,7 @@ sessionInfo()
 #>  [5] IRanges_2.48.0              S4Vectors_0.52.1           
 #>  [7] BiocGenerics_0.60.1         generics_0.1.4             
 #>  [9] MatrixGenerics_1.26.0       matrixStats_1.5.0          
-#> [11] exploreDE_0.99.0            BiocStyle_2.42.0           
+#> [11] exploreDE_0.99.1            BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>   [1] splines_4.6.2               later_1.4.8                
@@ -462,7 +460,7 @@ sessionInfo()
 #>  [55] systemfonts_1.3.6           tools_4.6.2                
 #>  [57] ggnewscale_0.5.2            treeio_1.38.0              
 #>  [59] ragg_1.6.0                  Rcpp_1.1.2                 
-#>  [61] glue_1.8.1                  SparseArray_1.13.5         
+#>  [61] glue_1.8.1                  SparseArray_1.14.0         
 #>  [63] BiocBaseUtils_1.16.0        xfun_0.63                  
 #>  [65] qvalue_2.46.0               dplyr_1.2.1                
 #>  [67] shinydashboard_0.7.3        withr_3.0.3                
@@ -475,7 +473,7 @@ sessionInfo()
 #>  [81] colorspace_2.1-4            GO.db_3.24.0               
 #>  [83] gtools_3.9.5                RSQLite_3.54.1             
 #>  [85] tidyr_1.3.2                 fontLiberation_0.1.0       
-#>  [87] data.table_1.18.6.1         treelayout_0.1.1           
+#>  [87] data.table_1.18.6.1         treelayout_0.1.2           
 #>  [89] S4Arrays_1.14.0             httr_1.4.9                 
 #>  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           
 #>  [93] ggstats_0.14.0              pkgconfig_2.0.3            

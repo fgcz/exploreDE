@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exploreDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.99.0" id="explorede-0990">exploreDE 0.99.0<a class="anchor" aria-label="anchor" href="#explorede-0990"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.99.1" id="explorede-0991">exploreDE 0.99.1<a class="anchor" aria-label="anchor" href="#explorede-0991"></a></h2>
 <ul><li>Bioconductor review (<a href="https://github.com/fgcz/exploreDE/issues/271" class="external-link">#271</a>):
 <ul><li>README and vignette install the optional packages with <code>BiocManager::install("exploreDE", dependencies = TRUE)</code>.</li>
 <li>The vignette says up front that exploreDE fits no model and runs no test, and transforms counts for display only; after each screenshot, a sentence says what the demo data shows.</li>
@@ -47,8 +47,6 @@
 <li>
 <code><a href="../reference/se_from_h5ad.html">se_from_h5ad()</a></code> has a runnable example; biocViews include Metabolomics.</li>
 </ul></li>
-<li>Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.</li>
-<li>The vignette installs exploreDE from Bioconductor (<code>BiocManager::install("exploreDE")</code>).</li>
 <li>Features are called the same on every tab, by one rule per kind of feature (proteomics at protein, peptide and site level, metabolomics):
 <ul><li>Every plot, picker, hover and download takes a feature’s name from one table per dataset, the new <code>ExploreDataset$feature_labels()</code>. Tabs built their own: Heatmaps and the volcano inverted the gene-symbol search lists, the boxplots read the selected contrast’s table, and DE QC and Count QC each had their own fallback.</li>
 <li>A protein is its gene symbol, without one its accession (<code>sp|O75533|SF3B1_HUMAN</code> reads <code>O75533</code>). A protein group is its leading accession and the number of further members, <code>Q86WB0 +1</code>, and so by gene symbol too, <code>MYH9 +2</code>. A peptide is <code>GART TVAPMPPAQDHK</code>: long sequences keep both ends (<code>FVSSSSSGGYGG...AGNEK</code>) and a modification written as a mass is a star (<code>EGLVVQM*EAR</code>). A phosphosite is <code>MAPK3 Y204</code>, several sites of one feature <code>MAPK3 T202/Y204</code>, and <code>P27361_Y204</code> without a symbol. Metabolites take their name. Contaminants and decoys keep their marked ids (<code>Y-FGCZCont00090</code>, <code>rev_A4UGR9_Y535</code>). Genes, transcripts and guides are named by their ids, as before.</li>
@@ -122,9 +120,14 @@
 <li>New <code>compression</code> argument; <code><a href="../reference/build_explore_h5ad.html">build_explore_h5ad()</a></code> writes gzip-compressed datasets by default (a SUSHI DESeq2 result: 25.6 MB instead of 34.4 MB without the mirror, 51.4 MB with it).</li>
 </ul></li>
 <li>Metabolomics results open as their own data type: an <code>.h5ad</code> with <code>uns["omics_type"] = "metabolomics"</code> and <code>feature_id_kind = "feature"</code> (one row per feature from the processing software, e.g. Compound Discoverer, annotated or not) loads as data type “metabolomics”, with its intensities read as proteomics intensities are (log2 scale, missing values kept), and <code>build_explore_h5ad(omics = "metabolomics")</code> writes one, taking the feature names from a <code>Name</code> column (Compound Discoverer). Proteomics-only options (peptide filters, imputed features, gene and protein search, prolfqua citations) are not offered; Multi DE lists the contrasts as metabolomics and does not mix them with proteomics files; ?data= links to metabolomics files report to their own telemetry app, <code>exploreDE_metabolomics</code>. The pathway tabs stay hidden, as GO and KEGG need gene ids. The spec (<code>inst/spec/exploreDE-h5ad-1.0.md</code>) has a metabolomics profile; the schema stays <code>exploreDE/1.0</code>.</li>
+<li>A <code>?data=</code> link can point at an exploreDE <code>.h5ad</code> on gStore (for example one written by <code><a href="../reference/build_explore_h5ad.html">build_explore_h5ad()</a></code>), whatever its folder is called. It passes the same project access check as a SUSHI result and is read and checked as an upload is; a file that can’t be opened shows a message. An <code>.h5ad</code> that is not on gStore falls through to the other routes.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.99.0" id="explorede-0990">exploreDE 0.99.0<a class="anchor" aria-label="anchor" href="#explorede-0990"></a></h2>
+<ul><li>Submitted to Bioconductor. The version restarts at 0.99.0, the number Bioconductor gives a new package; the changes below were developed as 3.10.0. Witold Wolski is the maintainer.</li>
+<li>The vignette installs exploreDE from Bioconductor (<code>BiocManager::install("exploreDE")</code>).</li>
 <li>The app opens about a second faster: checking whether the KEGG views can be offered no longer loads pathview, which now loads when a KEGG view is first opened.</li>
 <li>VST is computed once per dataset: switching a tab to VST again, or a second plot on VST, no longer recomputes it (0.3 s on the demo, much longer on large datasets).</li>
-<li>A <code>?data=</code> link can point at an exploreDE <code>.h5ad</code> on gStore (for example one written by <code><a href="../reference/build_explore_h5ad.html">build_explore_h5ad()</a></code>), whatever its folder is called. It passes the same project access check as a SUSHI result and is read and checked as an upload is; a file that can’t be opened shows a message. An <code>.h5ad</code> that is not on gStore falls through to the other routes.</li>
 <li>
 <code><a href="../reference/exploreDE.html">exploreDE()</a></code> opens a <code>SummarizedExperiment</code> or AnnData object as well as a path: <code>exploreDE(se)</code>. The object is written to a temporary file that the app opens; a SummarizedExperiment that is not a SUSHI or prolfqua result opens as a Count QC dataset.</li>
 <li>

@@ -15,13 +15,13 @@ Source:
 [`DESCRIPTION`](https://github.com/fgcz/exploreDE/blob/main/DESCRIPTION)
 
 Leary P (2026). *exploreDE: Interactive Exploration of Differential
-Expression Results*. R package version 0.99.0,
+Expression Results*. R package version 0.99.1,
 <https://fgcz.github.io/exploreDE/>.
 
     @Manual{,
       title = {exploreDE: Interactive Exploration of Differential Expression Results},
       author = {Peter Leary},
       year = {2026},
-      note = {R package version 0.99.0},
+      note = {R package version 0.99.1},
       url = {https://fgcz.github.io/exploreDE/},
     }

@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exploreDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -288,8 +288,6 @@ shows.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://fgcz.github.io/exploreDE/">exploreDE</a></span><span class="op">)</span></span>
 <span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples/genomics/deResult.rds"</span>, package <span class="op">=</span> <span class="st">"exploreDE"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">eds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_explore_dataset.html">new_explore_dataset</a></span><span class="op">(</span><span class="va">se</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by</span></span>
-<span><span class="co">#&gt; 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'</span></span>
 <span><span class="va">eds</span></span>
 <span><span class="co">#&gt; &lt;ExploreDatasetSE_RNASeq  (se)&gt;</span></span>
 <span><span class="co">#&gt;   data_type:        RNASeq</span></span>
@@ -524,7 +522,7 @@ recognised.</p>
 <span><span class="co">#&gt;  [5] IRanges_2.48.0              S4Vectors_0.52.1           </span></span>
 <span><span class="co">#&gt;  [7] BiocGenerics_0.60.1         generics_0.1.4             </span></span>
 <span><span class="co">#&gt;  [9] MatrixGenerics_1.26.0       matrixStats_1.5.0          </span></span>
-<span><span class="co">#&gt; [11] exploreDE_0.99.0            BiocStyle_2.42.0           </span></span>
+<span><span class="co">#&gt; [11] exploreDE_0.99.1            BiocStyle_2.42.0           </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;   [1] splines_4.6.2               later_1.4.8                </span></span>
@@ -557,7 +555,7 @@ recognised.</p>
 <span><span class="co">#&gt;  [55] systemfonts_1.3.6           tools_4.6.2                </span></span>
 <span><span class="co">#&gt;  [57] ggnewscale_0.5.2            treeio_1.38.0              </span></span>
 <span><span class="co">#&gt;  [59] ragg_1.6.0                  Rcpp_1.1.2                 </span></span>
-<span><span class="co">#&gt;  [61] glue_1.8.1                  SparseArray_1.13.5         </span></span>
+<span><span class="co">#&gt;  [61] glue_1.8.1                  SparseArray_1.14.0         </span></span>
 <span><span class="co">#&gt;  [63] BiocBaseUtils_1.16.0        xfun_0.63                  </span></span>
 <span><span class="co">#&gt;  [65] qvalue_2.46.0               dplyr_1.2.1                </span></span>
 <span><span class="co">#&gt;  [67] shinydashboard_0.7.3        withr_3.0.3                </span></span>
@@ -570,7 +568,7 @@ recognised.</p>
 <span><span class="co">#&gt;  [81] colorspace_2.1-4            GO.db_3.24.0               </span></span>
 <span><span class="co">#&gt;  [83] gtools_3.9.5                RSQLite_3.54.1             </span></span>
 <span><span class="co">#&gt;  [85] tidyr_1.3.2                 fontLiberation_0.1.0       </span></span>
-<span><span class="co">#&gt;  [87] data.table_1.18.6.1         treelayout_0.1.1           </span></span>
+<span><span class="co">#&gt;  [87] data.table_1.18.6.1         treelayout_0.1.2           </span></span>
 <span><span class="co">#&gt;  [89] S4Arrays_1.14.0             httr_1.4.9                 </span></span>
 <span><span class="co">#&gt;  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           </span></span>
 <span><span class="co">#&gt;  [93] ggstats_0.14.0              pkgconfig_2.0.3            </span></span>
