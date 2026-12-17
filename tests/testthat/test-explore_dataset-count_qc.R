@@ -82,6 +82,34 @@ test_that("CrisprCountQC: subclass + sgrna_to_gene populated", {
   expect_identical(names(sg), eds$feature_ids())
 })
 
+test_that("CrisprCountQC: guides map to genes when gene_name repeats the guide id", {
+  # As ezRun writes a MAGeCK count table: gene_name is the feature id
+  guides <- c(
+    "Ptplad2_-_88439147.23-P1P2_GATCCCAGGCTACTGATCTG",
+    "Ptplad2_+_88439200.23-P1P2_GAAAGTGCAGGCGTACTTCT",
+    "Chd9_-_90828565.23-ENSMUST00000109614.2_ENSMUST00000048665.6_GCCCTGCCAGGAAAATCCCA",
+    "Chd9_+_90828600.23-ENSMUST00000109614.2_ENSMUST00000048665.6_GGGGTTAATGTGTAAGAGTG",
+    "non-targeting_00382_GGGAGAAGGCATGAGAGTCG",
+    "non-targeting_00466_GCGAGCGGATACCGGTCCAT"
+  )
+  counts <- matrix(rpois(length(guides) * 4, 50), nrow = length(guides), dimnames = list(guides, paste0("S", 1:4)))
+  se <- SummarizedExperiment::SummarizedExperiment(
+    assays = list(counts = counts),
+    rowData = S4Vectors::DataFrame(gene_id = guides, gene_name = guides, row.names = guides),
+    colData = S4Vectors::DataFrame(
+      `Condition [Factor]` = rep(c("a", "b"), 2),
+      row.names = colnames(counts),
+      check.names = FALSE
+    )
+  )
+  eds <- new_explore_dataset(se)
+  expect_identical(eds$data_type(), "CrisprCountQC")
+  expect_identical(
+    unname(eds$sgrna_to_gene()),
+    rep(c("Ptplad2", "Chd9", "non-targeting"), each = 2)
+  )
+})
+
 test_that("CrisprCountQC: validator passes", {
   fx <- fx_crispr_countqc()
   eds <- new_explore_dataset(fx$se)

@@ -84,10 +84,15 @@ tabItem(
               radioButtons(
                 inputId = "heatmapCollapseGuides",
                 label = "Feature level",
-                choices = c("Per guide" = "guide", "Per gene (summed)" = "gene"),
+                choices = c(
+                  "Per guide" = "guide",
+                  "Per gene (summed)" = "gene",
+                  "Per gene (all guides)" = "gene_guides"
+                ),
                 selected = "guide",
                 inline = TRUE
-              )
+              ),
+              helpText("Per gene (all guides): Pick a gene to add each of its guides.")
             ),
             conditionalPanel(
               # DE-based feature selection applies to RNA-seq AND every proteomics

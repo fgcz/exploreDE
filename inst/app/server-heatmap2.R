@@ -156,15 +156,23 @@ observe({
       if (isTRUE(restoring())) {
         return()
       } # save-state restore guard
-      if (eds$data_type() == "CrisprCountQC" && identical(input$heatmapCollapseGuides, "gene")) {
-        gene_choices <- sort(unique(eds$sgrna_to_gene()))
-      } else {
-        gene_choices <- eds$feature_ids()
-      }
-      fb_update_select("fb_select_heatmap", gene_choices)
+      # Both per-gene levels pick genes (summed, or each gene's guides); only
+      # the summed one draws genes, so only there are genes left out.
+      level <- if (eds$data_type() == "CrisprCountQC") input$heatmapCollapseGuides
+      genes <- sort(unique(eds$sgrna_to_gene()))
+      fb_update_select(
+        "fb_select_heatmap",
+        if (isTRUE(level %in% c("gene", "gene_guides"))) genes else eds$feature_ids()
+      )
       updateTextAreaInput(session, "fb_text_heatmap", value = "")
       updateTextInput(session, "fb_pattern_heatmap", value = "")
-      updateSelectizeInput(session, "heatmapExcludeGuides", choices = gene_choices, selected = NULL, server = TRUE)
+      updateSelectizeInput(
+        session,
+        "heatmapExcludeGuides",
+        choices = if (identical(level, "gene")) genes else eds$feature_ids(),
+        selected = NULL,
+        server = TRUE
+      )
     },
     ignoreInit = TRUE
   )

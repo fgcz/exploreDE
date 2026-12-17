@@ -61,10 +61,15 @@ tabItem(
               radioButtons(
                 inputId = "boxplotCollapseGuides",
                 label = "Feature level",
-                choices = c("Per guide" = "guide", "Per gene (summed)" = "gene"),
+                choices = c(
+                  "Per guide" = "guide",
+                  "Per gene (summed)" = "gene",
+                  "Per gene (all guides)" = "gene_guides"
+                ),
                 selected = "guide",
                 inline = TRUE
-              )
+              ),
+              helpText("Per gene (all guides): Pick a gene to add each of its guides.")
             ),
             uiOutput("fb_search_mode_boxplot"),
             selectizeInput(

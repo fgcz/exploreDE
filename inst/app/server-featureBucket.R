@@ -322,21 +322,32 @@ lapply(c("boxplot", "volcano", "heatmap"), function(tab) {
     ignoreInit = TRUE,
     {
       pattern <- trimws(pattern_val() %||% "")
+      # CRISPR "Per gene (summed)" and "Per gene (all guides)" pick genes; the
+      # latter adds all guides of each, as a gene symbol adds all sites of a
+      # protein.
+      level <- if (eds$data_type() == "CrisprCountQC") input[[collapse_id]] else NULL
+      by_gene <- isTRUE(level %in% c("gene", "gene_guides"))
+      resolve <- if (identical(level, "gene_guides")) {
+        function(x) guides_of_genes(x, eds$sgrna_to_gene())
+      } else {
+        fb_resolve
+      }
+      resolve_text <- if (identical(level, "gene_guides")) {
+        function(text) resolve(parse_gene_text(text))
+      } else {
+        fb_resolve_text
+      }
       matched <- if (nzchar(pattern)) {
-        candidates <- if (eds$data_type() == "CrisprCountQC" && identical(input[[collapse_id]], "gene")) {
-          sort(unique(eds$sgrna_to_gene()))
-        } else {
-          fb_pattern_names(fbSearchMode())
-        }
+        candidates <- if (by_gene) sort(unique(eds$sgrna_to_gene())) else fb_pattern_names(fbSearchMode())
         match_feature_pattern(pattern, candidates, regex = isTRUE(regex_val()))
       } else {
         character(0)
       }
       # The cap counts features: a protein ID or gene symbol can stand for
-      # many peptides or sites.
-      pattern_ids <- cap_pattern_features(matched, fb_resolve)
+      # many peptides or sites, a gene for many guides.
+      pattern_ids <- cap_pattern_features(matched, resolve)
       pattern_info(fb_pattern_message(pattern, matched, pattern_ids))
-      genes <- unique(c(fb_resolve(input[[sel_id]]), fb_resolve_text(input[[text_id]]), pattern_ids))
+      genes <- unique(c(resolve(input[[sel_id]]), resolve_text(input[[text_id]]), pattern_ids))
       fb_remove(setdiff(contributed, genes))
       fb_add(genes)
       contributed <<- genes

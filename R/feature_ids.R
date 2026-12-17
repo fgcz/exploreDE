@@ -81,6 +81,59 @@ build_feature_id <- function(df) {
   clean_rownames
 }
 
+#' guide_genes
+#' The gene each guide targets. Taken from the guide ids, which end in the
+#' protospacer, in one of two conventions:
+#'   GENE_<n>_<SEQ>              (Actb_1_ACGT…, Actb_sgrna1_ACGT…, non-targeting_00382_GGGA…)
+#'   GENE_<strand>_<locus>_<SEQ> (Ptplad2_-_88439147.23-P1P2_GATCC…); the locus
+#'                               may hold underscores (…-ENSMUST…_ENSMUST…_SEQ),
+#'                               so the gene is everything before the strand.
+#' A gene column from the counting step (MAGeCK's "Gene") is preferred where
+#' it names a gene, not where it repeats the guide id (ezRun fills gene_name
+#' with the feature id when it has no annotation).
+#' @param guides Guide ids.
+#' @param given Gene names from the feature annotation, as long as `guides`,
+#'   or `NULL`.
+#' @return Character vector of genes, as long as `guides`.
+#' @noRd
+guide_genes <- function(guides, given = NULL) {
+  guides <- as.character(guides)
+  genes <- ifelse(
+    grepl("_[+-]_", guides),
+    sub("_[+-]_.*$", "", guides),
+    sub("_(sgrna)?[0-9]+_[ACGTN]+$", "", guides, ignore.case = TRUE)
+  )
+  if (!is.null(given)) {
+    given <- as.character(given)
+    ok <- !is.na(given) & nzchar(given) & given != guides
+    genes[ok] <- given[ok]
+  }
+  genes
+}
+
+#' guides_of_genes
+#' The guides of genes, for "Per gene (all guides)": A gene stands for all its
+#' guides (as a gene symbol stands for all phosphosites of a protein), matched
+#' ignoring case; a guide id stands for itself. Names that are neither are
+#' dropped.
+#' @param names Gene names or guide ids.
+#' @param sgRNA_to_gene Named character vector, guide id -> gene.
+#' @return Character vector of guide ids, gene by gene in the order of
+#'   `names`, each gene's guides in the library's order; unique.
+#' @noRd
+guides_of_genes <- function(names, sgRNA_to_gene) {
+  names <- unique(as.character(names))
+  names <- names[!is.na(names) & nzchar(names)]
+  if (!length(names) || !length(sgRNA_to_gene)) {
+    return(character(0))
+  }
+  by_gene <- split(names(sgRNA_to_gene), factor(tolower(sgRNA_to_gene), levels = unique(tolower(sgRNA_to_gene))))
+  out <- lapply(names, function(n) {
+    if (n %in% names(sgRNA_to_gene)) n else by_gene[[tolower(n)]]
+  })
+  unique(as.character(unlist(out, use.names = FALSE)))
+}
+
 #' collapse_guides_to_genes
 #' Collapse sgRNA-level count matrix to gene-level using row sums.
 #' Filters out negative control genes (matching ^negCtrl).

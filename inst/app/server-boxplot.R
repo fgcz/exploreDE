@@ -31,7 +31,8 @@ observeEvent(
       return()
     } # save-state restore guard
     if (eds$data_type() == "CrisprCountQC") {
-      if (identical(input$boxplotCollapseGuides, "gene")) {
+      # Both per-gene levels pick genes: summed, or each gene's guides
+      if (input$boxplotCollapseGuides %in% c("gene", "gene_guides")) {
         gene_choices <- sort(unique(eds$sgrna_to_gene()))
       } else {
         gene_choices <- eds$feature_ids()
