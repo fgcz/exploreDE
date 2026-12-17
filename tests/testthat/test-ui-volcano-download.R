@@ -9,7 +9,9 @@ app <- app_session("volcano-download", .local_envir = environment())
 test_that("the volcano and MA plots download at the screen's size, with labels on", {
   app_load_demo(app)
   app_open_tab(app, "volcanoTab")
-  app$set_inputs(volcanoLabelAllUp = TRUE, volcanoLabelAllDown = TRUE, volcanoLabelMaxOverlap = 30)
+  # A log2FC threshold of 4 labels 724 demo genes, more than the canvas takes.
+  # At 0.5 it labelled 4,993: Drawing them took over 60 s on the macOS runner.
+  app$set_inputs(lfcVolcano = 4, volcanoLabelAllUp = TRUE, volcanoLabelAllDown = TRUE, volcanoLabelMaxOverlap = 30)
   app$wait_for_idle(duration = 3000)
   app_open_subtab(app, "volcanoTab", "Download")
   app$set_inputs(downloadFormatVolcano = "PNG", dpiVolcano = "72")

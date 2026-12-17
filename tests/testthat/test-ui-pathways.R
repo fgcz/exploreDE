@@ -71,6 +71,8 @@ test_that("the ORA tab shows the results of a contrast other than the primary on
 
   app$set_inputs(contrastSelected_ora = "treated_vs_control")
   app$wait_for_idle()
+  # DT fetches the rows over HTTP, after the session has gone idle
+  app_wait_for(app, function() grepl("term 1", ora_table_text(app), fixed = TRUE))
   expect_match(ora_table_text(app), "term 1", fixed = TRUE)
   expect_match(ora_table_text(app), "term 2", fixed = TRUE)
   expect_identical(app_output_errors(app), character(0))
