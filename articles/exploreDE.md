@@ -186,6 +186,8 @@ opening it in the app, or for reusing the numbers the app shows.
 library(exploreDE)
 se <- readRDS(system.file("examples/genomics/deResult.rds", package = "exploreDE"))
 eds <- new_explore_dataset(se)
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 eds
 #> <ExploreDatasetSE_RNASeq  (se)>
 #>   data_type:        RNASeq
@@ -433,15 +435,15 @@ sessionInfo()
 #>  [3] GenomicRanges_1.66.0        Seqinfo_1.4.0              
 #>  [5] IRanges_2.48.0              S4Vectors_0.52.1           
 #>  [7] BiocGenerics_0.60.1         generics_0.1.4             
-#>  [9] MatrixGenerics_1.26.0       matrixStats_1.5.0          
-#> [11] exploreDE_0.99.1            BiocStyle_2.42.0           
+#>  [9] MatrixGenerics_1.26.0       matrixStats_1.6.0          
+#> [11] exploreDE_0.99.2            BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>   [1] splines_4.6.2               later_1.4.8                
 #>   [3] ggplotify_0.1.4             tibble_3.3.1               
 #>   [5] polyclip_1.10-7             enrichit_0.2.8             
 #>   [7] lifecycle_1.0.5             httr2_1.3.0                
-#>   [9] rstatix_1.1.0               rprojroot_2.1.1            
+#>   [9] rstatix_1.1.0               rprojroot_2.1.2            
 #>  [11] processx_3.10.0             lattice_0.23-1             
 #>  [13] MASS_7.3-66                 backports_1.5.1            
 #>  [15] magrittr_2.0.5              plotly_4.12.1              
@@ -449,10 +451,10 @@ sessionInfo()
 #>  [19] jquerylib_0.1.4             yaml_2.3.12                
 #>  [21] httpuv_1.6.17               otel_0.3.0                 
 #>  [23] ggtangle_0.1.6              zip_3.0.2                  
-#>  [25] askpass_1.2.1               reticulate_1.47.0          
+#>  [25] askpass_1.2.1               reticulate_1.48.0          
 #>  [27] ggvenn_0.1.19               cowplot_1.2.0              
 #>  [29] DBI_1.4.0                   RColorBrewer_1.1-3         
-#>  [31] abind_1.4-8                 purrr_1.2.2                
+#>  [31] abind_1.4-8                 purrr_1.3.0                
 #>  [33] yulab.utils_0.2.7           tweenr_2.0.3               
 #>  [35] aisdk_1.4.12                gdtools_0.6.0              
 #>  [37] enrichplot_2.0.0            ggrepel_0.9.8              
@@ -481,7 +483,7 @@ sessionInfo()
 #>  [83] gtools_3.9.5                RSQLite_3.54.1             
 #>  [85] tidyr_1.3.2                 fontLiberation_0.1.0       
 #>  [87] data.table_1.18.6.1         treelayout_0.1.2           
-#>  [89] S4Arrays_1.14.0             httr_1.4.9                 
+#>  [89] S4Arrays_1.14.1             httr_1.4.9                 
 #>  [91] htmlwidgets_1.6.4           scatterpie_0.2.6           
 #>  [93] ggstats_0.14.0              pkgconfig_2.0.3            
 #>  [95] gtable_0.3.6                blob_1.3.0                 
@@ -511,14 +513,14 @@ sessionInfo()
 #> [143] ps_1.9.3                    plyr_1.8.9                 
 #> [145] fs_2.1.0                    ggbeeswarm_0.7.3           
 #> [147] ggiraph_0.9.9               stringi_1.8.9              
-#> [149] BiocParallel_1.48.0         viridisLite_0.4.3          
+#> [149] BiocParallel_1.48.0.1       viridisLite_0.4.3          
 #> [151] assertthat_0.2.1            Biostrings_2.82.0          
 #> [153] lazyeval_0.2.3              colourpicker_1.3.0         
 #> [155] GOSemSim_2.40.0             fontquiver_0.2.1           
 #> [157] Matrix_1.7-6                patchwork_1.3.2            
 #> [159] bit64_4.8.6                 learnr_0.11.6              
 #> [161] Rhdf5lib_2.2.0              ggplot2_4.0.5              
-#> [163] KEGGREST_1.54.0             shiny_1.16.0               
+#> [163] KEGGREST_1.54.0             shiny_1.16.1               
 #> [165] igraph_2.3.4                broom_1.0.13               
 #> [167] memoise_2.0.1               bslib_0.12.0               
 #> [169] ggtree_4.4.0                bit_4.6.0                  
