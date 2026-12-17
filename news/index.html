@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">exploreDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.99.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,11 @@
       <small>Source: <a href="https://github.com/fgcz/exploreDE/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.99.3" id="explorede-0993">exploreDE 0.99.3<a class="anchor" aria-label="anchor" href="#explorede-0993"></a></h2>
+<ul><li>CRISPR guide counts map every guide to its gene where <code>gene_name</code> repeats the guide id, as ezRun writes MAGeCK counts without annotation. “Per gene (summed)” summed nothing there: Each guide was its own gene (p29779, 30,755 guides as 30,755 “genes” instead of 2,856). The gene is now read from the guide id unless the gene column names a gene. Ids whose locus holds transcript ids (<code>Chd9_-_90828565.23-ENSMUST…_ENSMUST…_SEQ</code>) parse too; the pattern missed 108 such guides.</li>
+<li>Boxplots and Heatmaps have a third CRISPR “Feature level”, “Per gene (all guides)”: Picking, typing or matching a gene adds each of its guides, plotted one by one, as “Search by: Gene Symbol” adds every site of a protein.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.99.2" id="explorede-0992">exploreDE 0.99.2<a class="anchor" aria-label="anchor" href="#explorede-0992"></a></h2>
 <ul><li>Multi DE links resolve on Windows: Absolute paths with a drive letter and backslashes (<code>C:\Users\...</code>) are recognised and matched against the data roots, as given and normalised, so a root given by its 8.3 short name (<code>RUNNER~1</code>) also matches a link with the long name. <code>..</code> written with backslashes is refused too. R CMD check failed on Windows with two tests in <code>test-multi_de_links.R</code>.</li>

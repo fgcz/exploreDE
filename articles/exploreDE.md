@@ -436,7 +436,7 @@ sessionInfo()
 #>  [5] IRanges_2.48.0              S4Vectors_0.52.1           
 #>  [7] BiocGenerics_0.60.1         generics_0.1.4             
 #>  [9] MatrixGenerics_1.26.0       matrixStats_1.6.0          
-#> [11] exploreDE_0.99.2            BiocStyle_2.42.0           
+#> [11] exploreDE_0.99.3            BiocStyle_2.42.0           
 #> 
 #> loaded via a namespace (and not attached):
 #>   [1] splines_4.6.2               later_1.4.8                

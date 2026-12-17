@@ -1,5 +1,20 @@
 # Changelog
 
+## exploreDE 0.99.3
+
+- CRISPR guide counts map every guide to its gene where `gene_name`
+  repeats the guide id, as ezRun writes MAGeCK counts without
+  annotation. “Per gene (summed)” summed nothing there: Each guide was
+  its own gene (p29779, 30,755 guides as 30,755 “genes” instead of
+  2,856). The gene is now read from the guide id unless the gene column
+  names a gene. Ids whose locus holds transcript ids
+  (`Chd9_-_90828565.23-ENSMUST…_ENSMUST…_SEQ`) parse too; the pattern
+  missed 108 such guides.
+- Boxplots and Heatmaps have a third CRISPR “Feature level”, “Per gene
+  (all guides)”: Picking, typing or matching a gene adds each of its
+  guides, plotted one by one, as “Search by: Gene Symbol” adds every
+  site of a protein.
+
 ## exploreDE 0.99.2
 
 - Multi DE links resolve on Windows: Absolute paths with a drive letter
