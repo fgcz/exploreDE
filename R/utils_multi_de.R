@@ -27,15 +27,48 @@
   sub(".*\\?data=", "", link)
 }
 
+# A path with forward slashes only and no trailing slash.
+.slash_path <- function(path) {
+  sub("/+$", "", gsub("\\\\", "/", path))
+}
+
+# The forms of a data root a link may start with: As given and normalised
+# (symlinks resolved; on Windows also 8.3 short names such as RUNNER~1
+# expanded), both with forward slashes.
+.multi_root_forms <- function(root) {
+  base::unique(c(
+    .slash_path(root),
+    .slash_path(normalizePath(root, winslash = "/", mustWork = FALSE))
+  ))
+}
+
+# The components of a link below a root, without empty and "." ones. An
+# absolute link (/..., C:/...; forward slashes expected) must lie under one of
+# `root_forms`, not merely share its prefix, else NULL. A relative link is
+# already below the root. Lexical only: Nothing is looked up on disk.
+.multi_link_parts <- function(link, root_forms) {
+  if (grepl("^(/|[A-Za-z]:/)", link)) {
+    hit <- root_forms[startsWith(link, paste0(root_forms, "/"))]
+    if (!length(hit)) {
+      return(NULL)
+    }
+    link <- substring(link, nchar(hit[[1]]) + 2L)
+  }
+  parts <- strsplit(link, "/", fixed = TRUE)[[1]]
+  parts[nzchar(parts) & parts != "."]
+}
+
 # nolint start: cyclocomp_linter. Path checks in sequence.
 #' Resolve a multi-DE dataset link to a result under a data root
 #'
 #' The check is lexical, so it never follows the link anywhere first: A link
-#' may not contain a `..` component, and an absolute path must lie under one of
-#' `roots`. The first component below the root must be a project (`p` followed
-#' by digits). A link ending in `.h5ad` must name a file (an exploreDE `.h5ad`,
-#' `kind = "h5ad"`); any other link a directory holding `deResult.rds` or
-#' `deResult.qs2` (a SUSHI result, `kind = "sushi"`).
+#' may not contain a `..` component, and an absolute path (`/...`, or `C:/...`
+#' on Windows; backslashes count as slashes) must lie under one of `roots`,
+#' as given or normalised. The first component below the root must be a
+#' project (`p` followed by digits). A link ending in `.h5ad` must name a file
+#' (an exploreDE `.h5ad`, `kind = "h5ad"`); any other link a directory holding
+#' `deResult.rds` or `deResult.qs2` (a SUSHI result, `kind = "sushi"`). The
+#' returned `path` starts with the root as given.
 #'
 #' @param link Character(1): A gStore-relative path, an exploreDE `?data=` URL,
 #'   an fgcz-sushi / fgcz-gstore link to an `.h5ad`, or an absolute path under
@@ -49,22 +82,13 @@ multi_resolve_dataset <- function(link, roots) {
   if (!is.character(link) || length(link) != 1L || is.na(link)) {
     return(NULL)
   }
-  link <- .multi_link_path(link)
+  link <- gsub("\\\\", "/", .multi_link_path(link))
   if (!nzchar(link) || any(strsplit(link, "/", fixed = TRUE)[[1]] == "..")) {
     return(NULL)
   }
   h5ad <- grepl("\\.h5ad$", link, ignore.case = TRUE)
-  for (root in sub("/+$", "", roots)) {
-    if (startsWith(link, "/")) {
-      if (!startsWith(link, paste0(root, "/"))) {
-        next
-      }
-      rel <- substring(link, nchar(root) + 2L)
-    } else {
-      rel <- link
-    }
-    parts <- strsplit(rel, "/", fixed = TRUE)[[1]]
-    parts <- parts[nzchar(parts) & parts != "."]
+  for (root in sub("[/\\\\]+$", "", roots)) {
+    parts <- .multi_link_parts(link, .multi_root_forms(root))
     if (!length(parts) || !grepl("^p[0-9]+$", parts[[1]])) {
       next
     }

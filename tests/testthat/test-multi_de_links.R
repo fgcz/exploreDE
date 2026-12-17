@@ -55,6 +55,54 @@ test_that("absolute paths must lie under a root, not merely share its prefix", {
   expect_null(multi_resolve_dataset("/etc", r$roots))
 })
 
+test_that("Windows paths: Backslashes, a drive letter, and 8.3 short names (string handling only)", {
+  root <- "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\RtmpAb\\gstore\\projects"
+  long <- "C:/Users/runneradmin/AppData/Local/Temp/RtmpAb/gstore/projects"
+  forms <- c(.slash_path(root), long)
+  want <- c("p1234", "DESeq2_KO--over--WT_2024", "KO--over--WT")
+  slash <- function(x) gsub("\\\\", "/", x) # as multi_resolve_dataset() passes links
+  # Backslashes only, as tempdir() gives them, and mixed, as file.path() makes them
+  expect_identical(
+    .multi_link_parts(slash(paste0(root, "\\p1234\\DESeq2_KO--over--WT_2024\\KO--over--WT")), forms),
+    want
+  )
+  expect_identical(
+    .multi_link_parts(slash(file.path(root, "p1234/DESeq2_KO--over--WT_2024/KO--over--WT")), forms),
+    want
+  )
+  # The long-name form of the root matches too
+  expect_identical(.multi_link_parts(paste0(long, "/p1234/DESeq2_KO--over--WT_2024/KO--over--WT"), forms), want)
+  # Sharing the root's prefix, another drive, or no root at all is not enough
+  expect_null(.multi_link_parts(slash(paste0(root, "_evil\\p1234\\x")), forms))
+  expect_null(.multi_link_parts("D:/Users/RUNNER~1/AppData/Local/Temp/RtmpAb/gstore/projects/p1234/x", forms))
+  expect_null(.multi_link_parts("C:/p1234/x", forms))
+  # A relative link stays relative
+  expect_identical(.multi_link_parts(slash("p1234\\DESeq2_KO--over--WT_2024\\KO--over--WT"), forms), want)
+  expect_identical(.slash_path("C:\\a\\b\\"), "C:/a/b")
+})
+
+test_that("backslashes count as slashes, so '..' written with them is refused too", {
+  r <- fake_roots()
+  expect_null(multi_resolve_dataset("p1234\\..\\p9999\\DESeq2_A--over--B_2024\\A--over--B", r$roots))
+  expect_equal(
+    multi_resolve_dataset("p1234\\DESeq2_KO--over--WT_2024\\KO--over--WT", r$roots)$link,
+    "p1234/DESeq2_KO--over--WT_2024/KO--over--WT"
+  )
+})
+
+test_that("an absolute path through the root's real location resolves under the root as given", {
+  skip_on_os("windows")
+  r <- fake_roots()
+  alias <- file.path(r$base, "alias")
+  skip_if_not(file.symlink(file.path(r$base, "gstore"), alias), "cannot make a symlink")
+  roots <- file.path(alias, "projects")
+  real <- file.path(normalizePath(r$gstore), "p1234/DESeq2_KO--over--WT_2024/KO--over--WT")
+  res <- multi_resolve_dataset(real, roots)
+  expect_identical(res$root, roots)
+  expect_identical(res$path, file.path(roots, "p1234/DESeq2_KO--over--WT_2024/KO--over--WT"))
+  expect_null(multi_resolve_dataset(file.path(normalizePath(r$base), "gstore/projects_evil/p1234/DESeq2_z/z"), roots))
+})
+
 test_that("the first component must be a project, and a DE result must be present", {
   r <- fake_roots()
   expect_null(multi_resolve_dataset("log/DESeq2_x/x", r$roots))

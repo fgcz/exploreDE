@@ -1,3 +1,7 @@
+# exploreDE 0.99.2
+
+- Multi DE links resolve on Windows: Absolute paths with a drive letter and backslashes (`C:\Users\...`) are recognised and matched against the data roots, as given and normalised, so a root given by its 8.3 short name (`RUNNER~1`) also matches a link with the long name. `..` written with backslashes is refused too. R CMD check failed on Windows with two tests in `test-multi_de_links.R`.
+
 # exploreDE 0.99.1
 
 - Bioconductor review (#271):
